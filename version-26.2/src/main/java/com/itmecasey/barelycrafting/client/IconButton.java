@@ -3,6 +3,7 @@ package com.itmecasey.barelycrafting.client;
 import com.itmecasey.barelycore.api.client.Canvas;
 import com.itmecasey.barelycore.api.client.CoreButton;
 import com.itmecasey.barelycore.api.client.Panels;
+import com.itmecasey.barelycore.api.client.widget.GlyphButton;
 import com.itmecasey.barelycore.api.gui.Glyph;
 import com.itmecasey.barelycore.api.theme.Theme.Color;
 import java.util.function.BooleanSupplier;
@@ -14,7 +15,7 @@ import net.minecraft.network.chat.Component;
  * dimmed and ignores clicks.
  */
 final class IconButton extends CoreButton {
-    static final int SIZE = 16;
+    static final int SIZE = GlyphButton.SIZE;
     private final Glyph glyph;
     private final Runnable action;
     private final BooleanSupplier usable;

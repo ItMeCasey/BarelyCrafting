@@ -381,7 +381,7 @@ public final class ShotTour {
         }
         int left = station.guiLeft();
         int top = station.guiTop();
-        moveMouseGui(left + 15 + (n % 2) * 18 + 8, top + 33 + (n / 2) * 19 + 8);
+        moveMouseGui(left + 20 + (n % 2) * 16 + 6, top + 35 + (n / 2) * 18 + 6);
     }
 
     private static void hoverGuiAway() {

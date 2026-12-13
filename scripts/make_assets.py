@@ -1,12 +1,13 @@
 """Draws every texture of Barely Crafting by hand-placed pixels (no gradients, small flat palettes).
 
-Writes into common/src/main/resources/assets/barelycrafting/textures: three 16x16 block textures and six 8x8 button glyphs.
+Writes into common/src/main/resources/assets/barelycrafting/textures: three 16x16 block textures and six smooth button glyphs.
 Run:  python scripts/make_assets.py
 """
+import math
 import random
 from pathlib import Path
 
-from PIL import Image
+from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parent.parent
 TEX = ROOT / "common/src/main/resources/assets/barelycrafting/textures"
@@ -101,23 +102,74 @@ def bottom():
     return img
 
 
-# Button glyphs: 8x8 white, tinted by Barely Core with the theme's text color.
-ICONS = {
-    "clear": ["##....##", "###..###", ".######.", "..####..", "..####..", ".######.", "###..###", "##....##"],
-    "rotate": ["..####..", ".##..##.", "##....##", "#.....##", "#...####", "#....##.", "##......", ".#####.."],
-    "mirror": ["...##...", "#......#", "##.##.##", "###..###", "###..###", "##.##.##", "#......#", "...##..."],
-    "balance": [".##.##.#", ".##.##.#", ".##.##.#", ".##.##.#", ".##.##.#", ".##.##.#", "........", "########"],
-    "refill": ["...##...", "...##...", ".######.", "..####..", "...##...", "#......#", "#......#", "########"],
-    "craft_all": ["#...#...", "##..##..", "###.###.", "########", "########", "###.###.", "##..##..", "#...#..."],
-}
+# Button glyphs, drawn the way Barely Core draws its own (its scripts/make_glyphs.py): white and anti-aliased on a
+# 16 by 16 design grid, saved as a 32 pixel picture that the game shows 8 GUI pixels wide, with smooth filtering.
+SUPER = 16  # supersampled pixels per design unit
+STROKE = 2.6
 
 
-def glyph(rows):
-    img = Image.new("RGBA", (8, 8), (0, 0, 0, 0))
-    for y, row in enumerate(rows):
-        for x, ch in enumerate(row):
-            if ch == "#":
-                img.putpixel((x, y), (255, 255, 255, 255))
+class Pen:
+    def __init__(self):
+        self.image = Image.new("L", (16 * SUPER, 16 * SUPER), 0)
+        self.d = ImageDraw.Draw(self.image)
+
+    def line(self, *points, width=STROKE):
+        pts = [(x * SUPER, y * SUPER) for x, y in points]
+        self.d.line(pts, fill=255, width=round(width * SUPER), joint="curve")
+        r = width * SUPER / 2
+        for x, y in (pts[0], pts[-1]):
+            self.d.ellipse((x - r, y - r, x + r, y + r), fill=255)
+
+    def poly(self, *points):
+        self.d.polygon([(x * SUPER, y * SUPER) for x, y in points], fill=255)
+
+
+def clear(p):
+    p.line((2.6, 2.6), (13.4, 13.4), width=3.2)
+    p.line((13.4, 2.6), (2.6, 13.4), width=3.2)
+
+
+def rotate(p):
+    """Three quarters of a circle with the arrow head at its clockwise end."""
+    p.line(*[(8 + 6 * math.cos(math.radians(a)), 8 + 6 * math.sin(math.radians(a))) for a in range(0, 291, 5)])
+    a = math.radians(300)
+    x, y = 8 + 6 * math.cos(a), 8 + 6 * math.sin(a)
+    head = math.radians(30)
+    p.poly(*[(x + 3.8 * math.cos(head + k), y + 3.8 * math.sin(head + k)) for k in (0, 2.3, -2.3)])
+
+
+def mirror(p):
+    for y in (1.8, 6, 10.2, 14.2):
+        p.line((8, y), (8, y), width=1.8)
+    p.poly((0.5, 2.5), (5.6, 8), (0.5, 13.5))
+    p.poly((15.5, 2.5), (10.4, 8), (15.5, 13.5))
+
+
+def balance(p):
+    for x in (2.6, 8, 13.4):
+        p.line((x, 2), (x, 10))
+    p.line((1.8, 14.2), (14.2, 14.2))
+
+
+def refill(p):
+    p.line((8, 1.5), (8, 9))
+    p.line((3.8, 5.6), (8, 9.8), (12.2, 5.6))
+    p.line((2, 11.5), (2, 14.5), (14, 14.5), (14, 11.5), width=2.2)
+
+
+def craft_all(p):
+    p.line((2.5, 2.5), (8, 8), (2.5, 13.5))
+    p.line((8.5, 2.5), (14, 8), (8.5, 13.5))
+
+
+ICONS = [clear, rotate, mirror, balance, refill, craft_all]
+
+
+def glyph(draw):
+    pen = Pen()
+    draw(pen)
+    img = Image.new("RGBA", (32, 32), (255, 255, 255, 0))
+    img.putalpha(pen.image.resize((32, 32), Image.LANCZOS))
     return img
 
 
@@ -180,8 +232,9 @@ def main():
     station_stone().save(TEX / "block/station_stone.png")
     station_wood().save(TEX / "block/station_wood.png")
     station_metal().save(TEX / "block/station_metal.png")
-    for name, rows in ICONS.items():
-        glyph(rows).save(TEX / f"gui/glyph/{name}.png")
+    for draw in ICONS:
+        glyph(draw).save(TEX / f"gui/glyph/{draw.__name__}.png")
+        (TEX / f"gui/glyph/{draw.__name__}.png.mcmeta").write_text('{"texture": {"blur": true}}\n')
     # A preview sheet outside the repo tree is made by scripts/preview_assets.py when needed.
     print("textures written to", TEX)
 

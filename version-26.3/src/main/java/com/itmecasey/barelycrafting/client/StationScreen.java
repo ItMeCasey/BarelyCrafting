@@ -60,7 +60,7 @@ public class StationScreen extends CoreContainerScreen<StationMenu> {
                 continue;
             }
             int id = s.id;
-            addRenderableWidget(new IconButton(leftPos + 15 + (row % 2) * 18, topPos + StationMenu.GRID_Y + (row / 2) * 19, s.icon,
+            addRenderableWidget(new IconButton(leftPos + 20 + (row % 2) * 16, topPos + StationMenu.GRID_Y + 2 + (row / 2) * 18, s.icon,
                     Component.translatable("gui.barelycrafting.tip_" + s.key), s.usable, () -> press(id)));
             row++;
         }
