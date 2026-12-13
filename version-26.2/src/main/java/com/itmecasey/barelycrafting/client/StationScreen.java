@@ -3,10 +3,15 @@ package com.itmecasey.barelycrafting.client;
 import com.itmecasey.barelycrafting.Settings;
 import com.itmecasey.barelycrafting.ViewMath;
 import com.itmecasey.barelycrafting.menu.StationMenu;
+import com.itmecasey.barelycore.api.client.Canvas;
+import com.itmecasey.barelycore.api.client.MouseKey;
+import com.itmecasey.barelycore.api.client.Panels;
+import com.itmecasey.barelycore.api.client.screen.CoreContainerScreen;
+import com.itmecasey.barelycore.api.layout.Rect;
+import com.itmecasey.barelycore.api.theme.Theme.Color;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
@@ -14,9 +19,9 @@ import net.minecraft.world.inventory.Slot;
 
 /**
  * The Crafting Station screen: a column of tweak buttons on the left, the 3x3 grid, the result, and lines that say where
- * ingredients come from. Drawn with plain fills in the familiar gray look, so it needs no background texture.
+ * ingredients come from. Drawn by Barely Core, so it follows the player's theme.
  */
-public class StationScreen extends AbstractContainerScreen<StationMenu> {
+public class StationScreen extends CoreContainerScreen<StationMenu> {
     public static final int WIDTH = 176;
     public static final int HEIGHT = 198;
     private static final int BLUE = 0xFF2A5FD0;
@@ -33,10 +38,15 @@ public class StationScreen extends AbstractContainerScreen<StationMenu> {
     protected void init() {
         super.init();
         // Keep the Connected panel on screen: when the window is narrow the whole screen moves right just enough.
-        int needed = VIEW_W + 4;
-        if (leftPos < needed) {
-            leftPos = Math.min(needed, Math.max(leftPos, width - imageWidth - 2));
+        int needed = VIEW_W + PANEL_GAP + 4;
+        if (panelLeft() < needed) {
+            moveTo(needed, panelTop());
         }
+    }
+
+    @Override
+    protected void initWidgets() {
+        addExtraArea(() -> new Rect(panelX(), panelTop(), VIEW_W, panelHeightConnected()));
         List<Spec> specs = new ArrayList<>();
         specs.add(new Spec("clear", "clear", StationMenu.BTN_CLEAR, "buttons.clear", () -> !menu.gridEmpty()));
         specs.add(new Spec("rotate", "rotate", StationMenu.BTN_ROTATE, "buttons.rotate", () -> !menu.gridEmpty()));
@@ -76,67 +86,22 @@ public class StationScreen extends AbstractContainerScreen<StationMenu> {
 
     // ---- Drawing ----
 
-    private static Theme th() {
-        return Theme.get();
-    }
-
-    private static void panel(GuiGraphicsExtractor g, int x, int y, int w, int h) {
-        Theme t = th();
-        if (t.modern()) {
-            g.fill(x, y, x + w, y + h, t.panelEdge());
-            g.fill(x + 1, y + 1, x + w - 1, y + h - 1, t.panelFace());
-            g.fill(x + 1, y + 1, x + w - 1, y + 2, t.panelHi());
-            g.fill(x, y, x + 3, y + 1, 0xFFF2B33D);
-            g.fill(x, y, x + 1, y + 3, 0xFFF2B33D);
-            return;
-        }
-        g.fill(x + 1, y, x + w - 1, y + h, t.panelEdge());
-        g.fill(x, y + 1, x + w, y + h - 1, t.panelEdge());
-        g.fill(x + 1, y + 1, x + w - 1, y + h - 1, t.panelFace());
-        g.fill(x + 3, y + 3, x + w - 3, y + 4, t.panelHi());
-        g.fill(x + 3, y + 3, x + 4, y + h - 3, t.panelHi());
-        g.fill(x + 2, y + 2, x + w - 2, y + 3, t.panelHi());
-        g.fill(x + 2, y + 2, x + 3, y + h - 2, t.panelHi());
-        g.fill(x + 3, y + h - 4, x + w - 3, y + h - 3, t.panelLo());
-        g.fill(x + w - 4, y + 3, x + w - 3, y + h - 3, t.panelLo());
-        g.fill(x + 2, y + h - 3, x + w - 2, y + h - 2, t.panelLo());
-        g.fill(x + w - 3, y + 2, x + w - 2, y + h - 2, t.panelLo());
-        g.fill(x + 4, y + 4, x + w - 4, y + h - 4, t.panelFace());
-    }
-
-    /** A slot frame: dark on top and left and light on bottom and right in the minecraft look, a thin edge in the modern look. */
-    private static void inset(GuiGraphicsExtractor g, int x, int y, int w, int h) {
-        Theme t = th();
-        if (t.modern()) {
-            g.fill(x, y, x + w, y + h, t.slotDark());
-            g.fill(x + 1, y + 1, x + w - 1, y + h - 1, t.slotFace());
-            return;
-        }
-        g.fill(x, y, x + w, y + h, t.slotLight());
-        g.fill(x, y, x + w - 1, y + h - 1, t.slotDark());
-        g.fill(x + 1, y + 1, x + w - 1, y + h - 1, t.slotFace());
-    }
-
     @Override
-    public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float a) {
-        super.extractBackground(g, mouseX, mouseY, a);
-        panel(g, leftPos, topPos, imageWidth, imageHeight);
-        drawConnected(g);
+    protected void drawBackground(Canvas canvas, int mouseX, int mouseY, float partialTick) {
+        drawConnected(canvas, mouseX, mouseY);
+        super.drawBackground(canvas, mouseX, mouseY, partialTick);
         for (Slot s : menu.slots) {
-            if (!s.isActive()) {
-                continue;
-            }
             if (s.index == StationMenu.RESULT) {
-                inset(g, leftPos + s.x - 5, topPos + s.y - 5, 26, 26);
+                canvas.fill(leftPos + s.x - 5, topPos + s.y - 5, leftPos + s.x + 21, topPos + s.y + 21, canvas.color(Color.SLOT));
             }
-            inset(g, leftPos + s.x - 1, topPos + s.y - 1, 18, 18);
         }
         // The arrow from the grid to the result.
         int ax = leftPos + 113;
         int ay = topPos + 55;
-        g.fill(ax, ay + 2, ax + 14, ay + 8, th().arrow());
+        int color = canvas.color(Color.TEXT_MUTED);
+        canvas.fill(ax, ay + 2, ax + 14, ay + 8, color);
         for (int i = 0; i < 6; i++) {
-            g.fill(ax + 14 + i, ay + i, ax + 15 + i, ay + 10 - i, th().arrow());
+            canvas.fill(ax + 14 + i, ay + i, ax + 15 + i, ay + 10 - i, color);
         }
     }
 
@@ -145,50 +110,49 @@ public class StationScreen extends AbstractContainerScreen<StationMenu> {
     private static final int VIEW_H = StationMenu.VIEW_Y + StationMenu.VIEW_ROWS * 18 + 8;
     private static final int BAR_X = 174;
     private static final int BAR_H = StationMenu.VIEW_ROWS * 18;
+    /** Room between the Connected panel and the main panel, for Barely Core's theme button. */
+    public static final int PANEL_GAP = 16;
     private boolean draggingBar;
     private int sentRow = -1;
 
     private int panelX() {
-        return leftPos - VIEW_W - 2;
+        return leftPos - VIEW_W - PANEL_GAP;
     }
 
     private int maxRow() {
         return ViewMath.maxRow(menu.neighborTotal(menu.selectedTab()), StationMenu.VIEW_COLS, StationMenu.VIEW_ROWS);
     }
 
+    private int panelHeightConnected() {
+        return menu.storages() == 0 ? 36 : VIEW_H;
+    }
+
     /** The panel left of the screen: a tab per connected storage (its block), and the selected storage's slots, scrollable. */
-    private void drawConnected(GuiGraphicsExtractor g) {
+    private void drawConnected(Canvas canvas, int mouseX, int mouseY) {
         int n = menu.storages();
         int x = panelX();
         int y = topPos;
-        panel(g, x, y, VIEW_W, n == 0 ? 36 : VIEW_H);
+        Panels.panel(canvas, x, y, VIEW_W, panelHeightConnected());
         if (n == 0) {
-            g.text(font, Component.translatable("gui.barelycrafting.connected"), x + 8, y + 7, th().title(), false);
+            canvas.text(Component.translatable("gui.barelycrafting.connected"), x + 8, y + 7, canvas.color(Color.TEXT));
             return;
         }
         int sel = menu.selectedTab();
+        int hovered = tabAt(mouseX, mouseY);
         for (int i = 0; i < n; i++) {
             int tx = x + 6 + i * 24;
             int ty = y + 5;
-            Theme t = th();
-            g.fill(tx, ty, tx + 22, ty + 24, i == sel ? t.tabSelBorder() : t.tabBorder());
-            g.fill(tx + 1, ty + 1, tx + 21, ty + 23, i == sel ? t.tabSel() : t.tabUnsel());
-            if (i == sel && !t.modern()) {
-                g.fill(tx + 1, ty + 1, tx + 21, ty + 2, 0xFFFFFFFF);
-                g.fill(tx + 1, ty + 1, tx + 2, ty + 23, 0xFFFFFFFF);
-            }
-            g.item(new net.minecraft.world.item.ItemStack(menu.neighborBlock(i).asItem()), tx + 3, ty + 4);
+            Panels.button(canvas, tx, ty, 22, 24, i == hovered, i == sel);
+            canvas.item(new net.minecraft.world.item.ItemStack(menu.neighborBlock(i).asItem()), tx + 3, ty + 4);
         }
         int max = maxRow();
         if (max > 0) {
             int bx = x + BAR_X;
             int by = y + StationMenu.VIEW_Y;
-            g.fill(bx, by, bx + 6, by + BAR_H, th().barTrack());
+            canvas.fill(bx, by, bx + 6, by + BAR_H, canvas.color(Color.TRACK));
             int handle = Math.max(10, BAR_H * StationMenu.VIEW_ROWS / (max + StationMenu.VIEW_ROWS));
             int hy = by + (BAR_H - handle) * menu.viewScroll() / max;
-            g.fill(bx, hy, bx + 6, hy + handle, th().barBorder());
-            g.fill(bx + 1, hy + 1, bx + 5, hy + handle - 1, th().barFace());
-            g.fill(bx + 1, hy + 1, bx + 5, hy + 2, th().barHi());
+            canvas.fill(bx, hy, bx + 6, hy + handle, canvas.color(draggingBar ? Color.ACCENT : Color.TEXT_MUTED));
         }
     }
 
@@ -249,24 +213,19 @@ public class StationScreen extends AbstractContainerScreen<StationMenu> {
     }
 
     @Override
-    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-        int n = menu.storages();
-        if (n > 0) {
-            for (int i = 0; i < n; i++) {
-                int tx = panelX() + 6 + i * 24;
-                if (event.x() >= tx && event.x() < tx + 22 && event.y() >= topPos + 5 && event.y() < topPos + 29) {
-                    press(StationMenu.BTN_TAB + i);
-                    return true;
-                }
-            }
-            int bx = panelX() + BAR_X;
-            if (maxRow() > 0 && event.x() >= bx && event.x() < bx + 6 && event.y() >= topPos + StationMenu.VIEW_Y && event.y() < topPos + StationMenu.VIEW_Y + BAR_H) {
-                draggingBar = true;
-                scrollFromMouse(event.y());
-                return true;
-            }
+    protected boolean onClick(double x, double y, MouseKey key) {
+        int tab = tabAt(x, y);
+        if (tab >= 0) {
+            press(StationMenu.BTN_TAB + tab);
+            return true;
         }
-        return super.mouseClicked(event, doubleClick);
+        int bx = panelX() + BAR_X;
+        if (maxRow() > 0 && x >= bx && x < bx + 6 && y >= topPos + StationMenu.VIEW_Y && y < topPos + StationMenu.VIEW_Y + BAR_H) {
+            draggingBar = true;
+            scrollFromMouse(y);
+            return true;
+        }
+        return false;
     }
 
     @Override
@@ -285,9 +244,9 @@ public class StationScreen extends AbstractContainerScreen<StationMenu> {
     }
 
     @Override
-    protected void extractLabels(GuiGraphicsExtractor g, int mx, int my) {
-        g.text(font, title, titleLabelX, titleLabelY, th().title(), false);
-        g.text(font, playerInventoryTitle, inventoryLabelX, inventoryLabelY, th().text(), false);
+    protected void drawLabels(Canvas canvas, int mouseX, int mouseY) {
+        super.drawLabels(canvas, mouseX, mouseY);
+        canvas.text(playerInventoryTitle, inventoryLabelX, inventoryLabelY, canvas.color(Color.TEXT));
     }
 
     @Override

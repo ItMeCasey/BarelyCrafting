@@ -20,8 +20,8 @@ import net.neoforged.neoforge.transfer.transaction.Transaction;
 public final class NeoForgeBarelyCrafting {
     public NeoForgeBarelyCrafting(IEventBus modBus, net.neoforged.fml.ModContainer container) {
         boolean client = net.neoforged.fml.loading.FMLEnvironment.getDist() == net.neoforged.api.distmarker.Dist.CLIENT;
-        BarelyCrafting.init(FMLPaths.CONFIGDIR::get, client, container.getModInfo().getVersion().toString(), org.slf4j.LoggerFactory.getLogger("BarelyCrafting")::info);
-        NeoForgeConfig.register(container, modBus, client);
+        BarelyCrafting.init(FMLPaths.CONFIGDIR::get, container.getModInfo().getVersion().toString(), org.slf4j.LoggerFactory.getLogger("BarelyCrafting")::info);
+        NeoForgeConfig.register(container, modBus);
         if (client) {
             NeoForgeClient.installConfigScreen(container);
         }

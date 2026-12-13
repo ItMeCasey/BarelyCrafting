@@ -12,7 +12,7 @@ import java.util.Map;
 public final class Settings {
     /** The kind of value a key holds. */
     public enum Kind {
-        BOOL, INT, CHOICE, FACES
+        BOOL, INT, FACES
     }
 
     /**
@@ -21,19 +21,16 @@ public final class Settings {
      * @param path    dotted key; the part before the first dot is the toml table (for example {@code buttons.clear})
      * @param min     lowest value of an INT key
      * @param max     highest value of an INT key
-     * @param choices allowed values of a CHOICE key
-     * @param client  true for a client-only value (client config file), false for the common config file
      */
-    public record Key(String path, Kind kind, Object def, int min, int max, List<String> choices, boolean client, String comment) {
+    public record Key(String path, Kind kind, Object def, int min, int max, String comment) {
         public String fallback() {
             return String.valueOf(def);
         }
 
-        /** The comment plus the range or the allowed values, as written above the key in the toml. */
+        /** The comment plus the range, as written above the key in the toml. */
         public String describe() {
             return switch (kind) {
                 case INT -> comment + " Range: " + min + " to " + max + ".";
-                case CHOICE -> comment + " Allowed: " + String.join(", ", choices) + ".";
                 default -> comment;
             };
         }
@@ -43,8 +40,6 @@ public final class Settings {
     public static final List<String> SIDES = List.of("down", "up", "north", "south", "west", "east");
 
     public static final List<Key> KEYS = List.of(
-            new Key("ui.theme", Kind.CHOICE, "minecraft", 0, 0, List.of("minecraft", "modern"), true,
-                    "Look of the screens: minecraft (gray, like the game) or modern (dark with gold, like Show Me What This Is)."),
             bool("buttons.clear", "Show the Clear button (grid items go to neighboring storage first, then your inventory)."),
             bool("buttons.rotate", "Show the Rotate button (turns the grid contents a quarter turn clockwise)."),
             bool("buttons.mirror", "Show the Mirror button (flips the grid contents left to right)."),
@@ -52,10 +47,10 @@ public final class Settings {
             bool("buttons.refill", "Show the Refill button (tops up every filled grid slot to a full stack from your inventory, then neighbors)."),
             bool("buttons.craft_all", "Show the Craft All button (crafts as many as possible into your inventory, like Shift-clicking the result)."),
             bool("neighbors.enabled", "Let the station use items from storages next to it."),
-            new Key("neighbors.faces", Kind.FACES, "down,up,north,south,west,east", 0, 0, List.of(), false,
+            new Key("neighbors.faces", Kind.FACES, "down,up,north,south,west,east", 0, 0,
                     "Which sides are scanned, in this order, as a comma-separated list of down, up, north, south, west, east. The first storage that has an item is used first."),
-            new Key("neighbors.max", Kind.INT, 6, 1, 6, List.of(), false, "Most neighboring storages scanned."),
-            new Key("craft.max_per_click", Kind.INT, 4096, 1, 65536, List.of(), false,
+            new Key("neighbors.max", Kind.INT, 6, 1, 6, "Most neighboring storages scanned."),
+            new Key("craft.max_per_click", Kind.INT, 4096, 1, 65536,
                     "Most crafts one Shift-click or Craft All performs (a safety limit)."));
 
     private static final Map<String, Key> BY_PATH = new LinkedHashMap<>();
@@ -68,7 +63,7 @@ public final class Settings {
     }
 
     private static Key bool(String path, String comment) {
-        return new Key(path, Kind.BOOL, true, 0, 0, List.of(), false, comment);
+        return new Key(path, Kind.BOOL, true, 0, 0, comment);
     }
 
     private Settings() {

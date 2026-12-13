@@ -66,8 +66,9 @@ public final class ShotTour {
     }
 
     static {
-        if ("modern".equals(System.getenv("BARELYCRAFTING_THEME"))) {
-            com.itmecasey.barelycrafting.Settings.set("ui.theme", "modern");
+        String theme = System.getenv("BARELYCRAFTING_THEME");
+        if (theme != null) {
+            com.itmecasey.barelycore.api.client.Themes.select(theme);
         }
     }
 
@@ -272,7 +273,7 @@ public final class ShotTour {
         then(3, () -> {
             var screen = Minecraft.getInstance().gui.screen();
             if (screen instanceof com.itmecasey.barelycrafting.client.StationScreen scr) {
-                moveMouseGui(scr.guiLeft() - 192 + 6 + 24 + 11, scr.guiTop() + 5 + 12);
+                moveMouseGui(scr.guiLeft() - 206 + 6 + 24 + 11, scr.guiTop() + 5 + 12);
             }
         });
         shoot("gui_tab_tooltip", 50);
@@ -314,7 +315,7 @@ public final class ShotTour {
     private static void wheel(int clicks) {
         var screen = Minecraft.getInstance().gui.screen();
         if (screen instanceof com.itmecasey.barelycrafting.client.StationScreen station) {
-            double x = station.guiLeft() - 192 + 60;
+            double x = station.guiLeft() - 206 + 60;
             double y = station.guiTop() + 100;
             for (int i = 0; i < clicks; i++) {
                 station.mouseScrolled(x, y, 0.0, -1.0);

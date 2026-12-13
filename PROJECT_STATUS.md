@@ -1,7 +1,7 @@
 # Project Status
 <!-- status-format: 1 -->
-Updated: 2026-11-16
-Summary: Barely Crafting 2026.11.4 is built and checked (unit tests, headless self test, real ModJS script test and a real-client tour on all four Forge and NeoForge 26.2 and 26.3 builds); committed locally, release by the Project Manager.
+Updated: 2026-12-13
+Summary: Barely Crafting 2026.12.1 moves the station screen onto Barely Core (required); all four builds pass unit tests and the server self test, the new screen was seen in a NeoForge 26.3 client, committed and pushed, not released.
 Spend: none
 
 ## Foundation
@@ -18,7 +18,7 @@ Spend: none
 - [x] Button column: clear, rotate, mirror, balance, refill, craft all, tooltips on top, config switches (w:4)
 - [x] BEI plus button fills the grid (w:2)
 
-- [x] Themes: minecraft (default) and modern, picked by ui.theme; seen on NeoForge 26.2 (minecraft) and Forge 26.3 (modern) (w:3)
+- [x] Themes and panels come from Barely Core (light, medium, dark); ui.theme and the client config removed; light and dark seen on NeoForge 26.3 (w:3)
 
 - [x] Pedestal block model made in Blockbench (stone foot, column and cap, wooden table slab with the 3x3 grid, rim and metal corner posts), source in branding/models/station.bbmodel, matching selection shape, item display transforms; frames from top, two sides, hand and inventory on NeoForge 26.2 and Forge 26.3 (w:4)
 
@@ -57,3 +57,4 @@ Spend: none
 - [x] Wiki pages written in the itmecasey.com site folder (not deployed) (w:3)
 - [x] Wiki deployed (Project Manager, 2026-11-13) (w:1)
 - [x] Added to the Command Center projects.json (w:1)
+- [ ] Release 2026.12.1 with Barely Core as a required CurseForge dependency (waits for Casey) (w:2)

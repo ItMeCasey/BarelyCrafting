@@ -17,11 +17,11 @@ Part of the Barely series by ItMeCasey Studios. MIT license. Wiki: https://itmec
 
 ## Themes
 
-`ui.theme` in the config: `minecraft` (default, gray like the game) or `modern` (dark with gold, like SMWTI). Client side.
+The screen is drawn by [Barely Core](https://github.com/ItMeCasey/BarelyCore), which is required. The button left of the screen cycles light, medium and dark, shared by every Barely mod.
 
 ## Config
 
-`config/barelycrafting-common.toml` and `config/barelycrafting-client.toml` (the loader's standard config, in-game screen on NeoForge). Settings from the older `barelycrafting.properties` are imported once and that file is moved to `barelycrafting.properties.back`. See the wiki page "Config".
+`config/barelycrafting-common.toml` (the loader's standard config, in-game screen on NeoForge). Settings from the older `barelycrafting.properties` are imported once and that file is moved to `barelycrafting.properties.back`. See the wiki page "Config".
 
 ## Versions
 

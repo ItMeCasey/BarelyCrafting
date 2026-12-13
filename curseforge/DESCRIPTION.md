@@ -10,6 +10,7 @@ Barely Crafting adds the Crafting Station for Forge and NeoForge on Minecraft 26
 - Crafts from chests, barrels and any storage block with an item handler, on all six sides, nearest first.
 - Server-side crafting: nothing is created or lost, leftovers like empty buckets are handled, and shift-click crafts as many as fit.
 - Six buttons left of the grid: Clear, Rotate, Mirror, Balance, Refill and Craft All, with tooltips. Each can be switched off in the config.
+- Light, medium and dark screens, shared with other Barely mods. Needs Barely Core.
 - A Connected panel with one tab per neighboring storage shows its real slots and scrolls on its own.
 - BEI, JEI and REI: the plus button of a crafting recipe fills the grid (JEI and REI on NeoForge).
 - Show Me What This Is and Jade (NeoForge) show how many storages are connected and what the station crafted last.

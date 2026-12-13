@@ -171,6 +171,7 @@ def main():
             "displayName": title,
             "gameVersions": ids,
             "releaseType": args.release_type,
+            "relations": {"projects": [{"slug": "barelycore", "type": "requiredDependency"}]},
         })
         body, content_type = multipart({"metadata": metadata}, "file", jar, jar.name)
         result = request(f"{API}/projects/{PROJECT_ID}/upload-file", data=body, headers={"Content-Type": content_type})

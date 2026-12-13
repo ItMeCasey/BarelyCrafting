@@ -123,6 +123,22 @@ dependencies {
     compileOnly "curse.maven:roughly-enough-items-310111:8271756"
 }
 
+// Barely Core draws the station screen and is required at runtime. It comes from our private Maven.
+repositories {
+    def imcUser = System.getenv('IMC_MAVEN_USER') ?: project.findProperty('imcMavenUser')
+    def imcPass = System.getenv('IMC_MAVEN_PASSWORD') ?: project.findProperty('imcMavenPassword')
+    if (imcUser && imcPass) {
+        maven {
+            url = 'https://itmecasey.com/maven'
+            credentials { username = imcUser; password = imcPass }
+            content { includeGroup 'com.itmecasey' }
+        }
+    }
+}
+dependencies {
+    implementation "com.itmecasey:barelycore:${minecraft_version}-neoforge-${barelycore_version}"
+}
+
 // Development tools (headless self test, screenshot tour) live in src/dev folders and only build with -PdevTools, so a normal
 // build and the release jars never contain them.
 if (project.hasProperty('devTools')) {

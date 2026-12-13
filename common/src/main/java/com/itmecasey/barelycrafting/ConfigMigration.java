@@ -16,13 +16,13 @@ import java.util.Map;
 import java.util.Properties;
 
 /**
- * Moves the values of the old hand-written settings file into the loader's {@code .toml} config files, once.
+ * Moves the values of the old hand-written settings file into the loader's {@code .toml} config file, once.
  *
  * <p>Every released version up to 2026.11.3 wrote {@code config/barelycrafting.properties} with the same eleven keys, so that is the
- * only old file there is. The import runs only when a needed toml file does not exist yet and the old file does. In order:
+ * only old file there is. The import runs only when the toml file does not exist yet and the old file does. In order:
  * <ol>
- * <li>write the toml file(s) (the values the old file had plus the default of every other key; the loader adds the comments);</li>
- * <li>read each toml back and check every migrated value;</li>
+ * <li>write the toml file (the values the old file had plus the default of every other key; the loader adds the comments);</li>
+ * <li>read the toml back and check every migrated value;</li>
  * <li>check that the old file parsed cleanly (no invalid value, nothing unreadable);</li>
  * <li>write {@code barelycrafting.properties.back} (or {@code .back2}, {@code .back3}; an existing backup is never overwritten): one
  * comment line saying where and why it migrated, then the exact original bytes;</li>
@@ -35,7 +35,6 @@ import java.util.Properties;
 public final class ConfigMigration {
     public static final String OLD_FILE = "barelycrafting.properties";
     public static final String COMMON_FILE = "barelycrafting-common.toml";
-    public static final String CLIENT_FILE = "barelycrafting-client.toml";
 
     private ConfigMigration() {
     }
@@ -46,19 +45,16 @@ public final class ConfigMigration {
     }
 
     /**
-     * Imports into the common toml and, when {@code client} is true, the client toml.
+     * Imports into the common toml.
      *
      * @param modVersion the mod version, named in the header of the backup
      * @return what was migrated, ignored or fell back, one line each (empty when there was nothing to do)
      */
-    public static List<String> migrate(Path configDir, boolean client, String modVersion) {
+    public static List<String> migrate(Path configDir, String modVersion) {
         List<String> log = new ArrayList<>();
         Path old = configDir.resolve(OLD_FILE);
         Path common = configDir.resolve(COMMON_FILE);
-        Path clientToml = configDir.resolve(CLIENT_FILE);
-        boolean needCommon = !Files.exists(common);
-        boolean needClient = client && !Files.exists(clientToml);
-        if ((!needCommon && !needClient) || !Files.isRegularFile(old)) {
+        if (Files.exists(common) || !Files.isRegularFile(old)) {
             return log;
         }
         byte[] original;
@@ -74,30 +70,23 @@ public final class ConfigMigration {
         }
         Outcome outcome = new Outcome();
         for (String name : props.stringPropertyNames()) {
-            if (Settings.key(name) == null) {
+            if (name.equals("ui.theme")) {
+                log.add("Dropped ui.theme: the theme is now picked with the button on the screen");
+            } else if (Settings.key(name) == null) {
                 log.add("Ignored unknown key " + name + " in " + old.getFileName());
             }
         }
         List<Path> written = new ArrayList<>();
         List<Map<String, Object>> expected = new ArrayList<>();
-        if (needCommon) {
-            if (!write(common, importKeys(props, false, log, outcome), false, log, written, expected)) {
-                return log;
-            }
-        }
-        if (needClient) {
-            if (!write(clientToml, importKeys(props, true, log, outcome), true, log, written, expected)) {
-                return log;
-            }
+        if (!write(common, importKeys(props, log, outcome), log, written, expected)) {
+            return log;
         }
         if (written.isEmpty()) {
             return log;
         }
-        for (int i = 0; i < written.size(); i++) {
-            if (!verifyToml(written.get(i), expected.get(i), log)) {
-                log.add("Kept " + old.getFileName() + " where it is");
-                return log;
-            }
+        if (!verifyToml(common, expected.get(0), log)) {
+            log.add("Kept " + old.getFileName() + " where it is");
+            return log;
         }
         if (!outcome.clean) {
             log.add("The old file had a value that could not be read, so " + old.getFileName() + " stays where it is and the defaults are used for those keys");
@@ -144,10 +133,10 @@ public final class ConfigMigration {
         }
     }
 
-    private static Map<String, Object> importKeys(Properties props, boolean clientKeys, List<String> log, Outcome outcome) {
+    private static Map<String, Object> importKeys(Properties props, List<String> log, Outcome outcome) {
         Map<String, Object> out = new LinkedHashMap<>();
         for (Settings.Key key : Settings.KEYS) {
-            if (key.client() != clientKeys || !props.containsKey(key.path())) {
+            if (!props.containsKey(key.path())) {
                 continue;
             }
             String text = props.getProperty(key.path()).trim();
@@ -183,13 +172,6 @@ public final class ConfigMigration {
                 }
                 return (int) clamped;
             }
-            case CHOICE -> {
-                String lower = text.toLowerCase(Locale.ROOT);
-                if (key.choices().contains(lower)) {
-                    return lower;
-                }
-                return invalid(key, text, "allowed: " + String.join(", ", key.choices()), log, outcome);
-            }
             default -> {
                 List<String> kept = new ArrayList<>();
                 boolean dropped = false;
@@ -222,16 +204,14 @@ public final class ConfigMigration {
     }
 
     /** Writes the imported values plus the default of every other key of the file, so the loader finds nothing to correct. */
-    private static boolean write(Path toml, Map<String, Object> imported, boolean clientKeys, List<String> log, List<Path> written,
+    private static boolean write(Path toml, Map<String, Object> imported, List<String> log, List<Path> written,
             List<Map<String, Object>> expected) {
         if (imported.isEmpty()) {
             return true;
         }
         Map<String, Object> values = new LinkedHashMap<>();
         for (Settings.Key key : Settings.KEYS) {
-            if (key.client() == clientKeys) {
-                values.put(key.path(), imported.getOrDefault(key.path(), key.def()));
-            }
+            values.put(key.path(), imported.getOrDefault(key.path(), key.def()));
         }
         try {
             Files.createDirectories(toml.getParent());

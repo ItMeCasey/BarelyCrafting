@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026.12.1
+
+- Requires Barely Core.
+- The Crafting Station screen uses the Barely look: pick light, medium or dark with the button left of the screen (one setting for every Barely mod). The screen can be dragged by its title and has a close button.
+- The `ui.theme` setting and `config/barelycrafting-client.toml` are gone.
+- Fixed: NeoForge could crash at startup when the client config file did not exist yet.
+
 ## 2026.11.4
 
 - Config: the loader's standard config files replace the hand-written settings file: `config/barelycrafting-common.toml` (server values) and `config/barelycrafting-client.toml` (theme), with comments and ranges, and an in-game config screen on NeoForge. Forge 26.x has no config screen yet.

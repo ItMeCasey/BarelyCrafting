@@ -17,7 +17,6 @@
   "gui.barelycrafting.more_storages": "+%s",
   "tooltip.barelycrafting.look.storages": "Connected storages: %s",
   "tooltip.barelycrafting.look.last_craft": "Last craft: %s x %s",
-  "barelycrafting.configuration.ui.theme": "Theme",
   "barelycrafting.configuration.buttons.clear": "Clear button",
   "barelycrafting.configuration.buttons.rotate": "Rotate button",
   "barelycrafting.configuration.buttons.mirror": "Mirror button",

@@ -51,7 +51,7 @@ public class StationMenu extends AbstractContainerMenu {
     public static final int VIEW_COLS = 9;
     public static final int VIEW_ROWS = 6;
     public static final int VIEW_PER = VIEW_COLS * VIEW_ROWS;
-    public static final int VIEW_X = -184;
+    public static final int VIEW_X = -198;
     public static final int VIEW_Y = 34;
     public static final int BTN_TAB = 200;
     /** {@code BTN_SCROLL + tab * 10000 + row} sets the first visible row of one storage. */

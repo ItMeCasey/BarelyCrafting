@@ -1,6 +1,6 @@
 """Draws every texture of Barely Crafting by hand-placed pixels (no gradients, small flat palettes).
 
-Writes into common/src/main/resources/assets/barelycrafting/textures: three 16x16 block textures and six 10x10 button icons.
+Writes into common/src/main/resources/assets/barelycrafting/textures: three 16x16 block textures and six 8x8 button glyphs.
 Run:  python scripts/make_assets.py
 """
 import random
@@ -101,104 +101,23 @@ def bottom():
     return img
 
 
-# Button icons. '#' main color, 'a' accent color. Edges facing up-left get a light tone, down-right a dark one.
-MAIN = rgb("#373737")
+# Button glyphs: 8x8 white, tinted by Barely Core with the theme's text color.
 ICONS = {
-    "clear": ("#373737", [
-        "..........",
-        ".aa....aa.",
-        ".aaa..aaa.",
-        "..aaaaaa..",
-        "...aaaa...",
-        "...aaaa...",
-        "..aaaaaa..",
-        ".aaa..aaa.",
-        ".aa....aa.",
-        "..........",
-    ]),
-    "rotate": ("#373737", [
-        "...aaaa...",
-        "..aa..aa..",
-        ".aa....aa.",
-        ".a......a.",
-        ".a....aaaa",
-        ".a.....aa.",
-        ".aa.....a.",
-        "..aa......",
-        "...aaaa...",
-        "..........",
-    ]),
-    "mirror": ("#373737", [
-        "....##....",
-        "a...  ...a",
-        "aa..##..aa",
-        "aaa.  .aaa",
-        "aaaa##aaaa",
-        "aaaa  aaaa",
-        "aaa.##.aaa",
-        "aa..  ..aa",
-        "a...##...a",
-        "....  ....",
-    ]),
-    "balance": ("#373737", [
-        "..........",
-        "..aa.aa.aa",
-        "..aa.aa.aa",
-        "..aa.aa.aa",
-        "..aa.aa.aa",
-        "..aa.aa.aa",
-        "..aa.aa.aa",
-        ".#########",
-        ".#########",
-        "..........",
-    ]),
-    "refill": ("#373737", [
-        "....aa....",
-        "....aa....",
-        "....aa....",
-        "..aaaaaa..",
-        "...aaaa...",
-        "....aa....",
-        "..........",
-        "#........#",
-        "#........#",
-        "##########",
-    ]),
-    "craft_all": ("#373737", [
-        "..........",
-        ".a...a....",
-        ".aa..aa...",
-        ".aaa.aaa..",
-        ".aaaaaaaa.",
-        ".aaaaaaaa.",
-        ".aaa.aaa..",
-        ".aa..aa...",
-        ".a...a....",
-        "..........",
-    ]),
+    "clear": ["##....##", "###..###", ".######.", "..####..", "..####..", ".######.", "###..###", "##....##"],
+    "rotate": ["..####..", ".##..##.", "##....##", "#.....##", "#...####", "#....##.", "##......", ".#####.."],
+    "mirror": ["...##...", "#......#", "##.##.##", "###..###", "###..###", "##.##.##", "#......#", "...##..."],
+    "balance": [".##.##.#", ".##.##.#", ".##.##.#", ".##.##.#", ".##.##.#", ".##.##.#", "........", "########"],
+    "refill": ["...##...", "...##...", ".######.", "..####..", "...##...", "#......#", "#......#", "########"],
+    "craft_all": ["#...#...", "##..##..", "###.###.", "########", "########", "###.###.", "##..##..", "#...#..."],
 }
 
 
-def shade(color, amount):
-    """Moves a color toward white (positive) or black (negative) by a fixed step."""
-    r, g, b, a = color
-    if amount > 0:
-        return (min(255, r + amount), min(255, g + amount), min(255, b + amount), a)
-    return (max(0, r + amount), max(0, g + amount), max(0, b + amount), a)
-
-
-def icon(accent_hex, rows, main=None):
-    """Flat two-tone glyph: the accent color with a darker pixel on every lower or right edge (no light edge, so it stays crisp)."""
-    accent = rgb(accent_hex)
-    img = Image.new("RGBA", (10, 10), (0, 0, 0, 0))
-    cells = {}
+def glyph(rows):
+    img = Image.new("RGBA", (8, 8), (0, 0, 0, 0))
     for y, row in enumerate(rows):
         for x, ch in enumerate(row):
-            if ch in "#a":
-                cells[(x, y)] = (main or MAIN) if ch == "#" else accent
-    for (x, y), c in cells.items():
-        edge = (x, y + 1) not in cells or (x + 1, y) not in cells
-        img.putpixel((x, y), shade(c, -45) if edge else c)
+            if ch == "#":
+                img.putpixel((x, y), (255, 255, 255, 255))
     return img
 
 
@@ -254,16 +173,15 @@ def station_metal():
 
 def main():
     (TEX / "block").mkdir(parents=True, exist_ok=True)
-    (TEX / "gui/icon").mkdir(parents=True, exist_ok=True)
+    (TEX / "gui/glyph").mkdir(parents=True, exist_ok=True)
     top().save(TEX / "block/crafting_station_top.png")
     side().save(TEX / "block/crafting_station_side.png")
     bottom().save(TEX / "block/crafting_station_bottom.png")
     station_stone().save(TEX / "block/station_stone.png")
     station_wood().save(TEX / "block/station_wood.png")
     station_metal().save(TEX / "block/station_metal.png")
-    for name, (accent, rows) in ICONS.items():
-        icon(accent, rows).save(TEX / f"gui/icon/{name}.png")
-        icon("#e6e3f7", rows, rgb("#e6e3f7")).save(TEX / f"gui/icon/{name}_light.png")
+    for name, rows in ICONS.items():
+        glyph(rows).save(TEX / f"gui/glyph/{name}.png")
     # A preview sheet outside the repo tree is made by scripts/preview_assets.py when needed.
     print("textures written to", TEX)
 

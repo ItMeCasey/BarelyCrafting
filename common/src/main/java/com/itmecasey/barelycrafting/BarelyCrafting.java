@@ -11,12 +11,12 @@ public final class BarelyCrafting {
     }
 
     /**
-     * Imports the values of the old settings file into the toml config files (only when those do not exist yet), then installs the
+     * Imports the values of the old settings file into the toml config file (only when it does not exist yet), then installs the
      * optional script bridges. The loader registers its config specs after this returns.
      */
-    public static void init(Supplier<Path> configDir, boolean client, String modVersion, java.util.function.Consumer<String> log) {
+    public static void init(Supplier<Path> configDir, String modVersion, java.util.function.Consumer<String> log) {
         Path config = configDir.get();
-        for (String line : ConfigMigration.migrate(config, client, modVersion)) {
+        for (String line : ConfigMigration.migrate(config, modVersion)) {
             log.accept("Config migration: " + line);
         }
         com.itmecasey.barelycrafting.script.Bridges.install(config.getParent());
