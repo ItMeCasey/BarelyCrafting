@@ -126,7 +126,7 @@ jobs:
 
       - name: Write the release notes
         run: |
-          previous=$(git describe --tags --abbrev=0 --match 'v*' "${GITHUB_SHA}^" 2>/dev/null || true)
+          previous=$(git describe --tags --abbrev=0 --match 'v*' --exclude "v${{ steps.version.outputs.version }}" "${GITHUB_SHA}^" 2>/dev/null || true)
           {
             echo "One jar per Minecraft version (26.2, 26.3); each works on Forge and NeoForge. A crafting station with a persistent 3x3 grid that crafts from neighboring chests, plus grid tweak buttons. Requires Barely Core."
             echo
