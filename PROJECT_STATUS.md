@@ -1,7 +1,7 @@
 # Project Status
 <!-- status-format: 1 -->
 Updated: 2026-12-13
-Summary: Barely Crafting 2026.12.1 moves the station screen onto Barely Core (required); all four builds pass unit tests and the server self test, the new screen was seen in a NeoForge 26.3 client, committed and pushed, not released.
+Summary: Barely Crafting 2026.12.1 moves the station screen onto Barely Core (required); all four builds pass unit tests and the server self test, the new screen was seen in a NeoForge 26.3 client, released as beta (GitHub and CurseForge).
 Spend: none
 
 ## Foundation
@@ -57,4 +57,4 @@ Spend: none
 - [x] Wiki pages written in the itmecasey.com site folder (not deployed) (w:3)
 - [x] Wiki deployed (Project Manager, 2026-11-13) (w:1)
 - [x] Added to the Command Center projects.json (w:1)
-- [~] Release 2026.12.1 with Barely Core as a required CurseForge dependency (w:2)
+- [x] Release 2026.12.1 with Barely Core as a required CurseForge dependency (w:2)
