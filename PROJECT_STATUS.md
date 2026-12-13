@@ -57,4 +57,4 @@ Spend: none
 - [x] Wiki pages written in the itmecasey.com site folder (not deployed) (w:3)
 - [x] Wiki deployed (Project Manager, 2026-11-13) (w:1)
 - [x] Added to the Command Center projects.json (w:1)
-- [ ] Release 2026.12.1 with Barely Core as a required CurseForge dependency (waits for Casey) (w:2)
+- [~] Release 2026.12.1 with Barely Core as a required CurseForge dependency (w:2)
