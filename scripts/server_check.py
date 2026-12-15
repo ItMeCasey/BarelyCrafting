@@ -61,7 +61,7 @@ def check(layer):
     if os.environ.get("CORE_V2_API_JAR"):
         extra = extra + ["-PcoreV2ApiJar=" + os.environ["CORE_V2_API_JAR"]]
     # Every Gradle build on this PC goes through the slot wrapper (at most two at a time).
-    proc = subprocess.Popen(["C:\\Program Files\\Git\\usr\\bin\\bash.exe", "/c/Users/casey/.claude/tools/gradle-slot.sh", "./gradlew",
+    proc = subprocess.Popen(["C:\\Program Files\\Git\\usr\\bin\\bash.exe", (__import__("os").path.expanduser("~").replace("\\", "/") + '/.claude/tools/gradle-slot.sh'), "./gradlew",
                              "runServer", "--no-daemon", "-q", "-PdevTools"] + extra, cwd=folder, env=env,
                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace")
 
