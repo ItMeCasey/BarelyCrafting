@@ -1,7 +1,7 @@
 // CI only. GitHub's runners get "429 Too Many Requests" from Maven Central and sometimes fail to download Gradle plugins from the
 // Forge, NeoForge and Fabric servers, so plugins are asked from our own Maven first (when its login is in the environment), then
-// from Google's copy of Maven Central, then from the original servers. Project dependencies (mirrored mod files, our own
-// libraries) are asked from our Maven first for the same reason.
+// from Google's copy of Maven Central, then from the original servers. Mirrored mod files and our own libraries are asked from our
+// Maven first for the same reason.
 def mirror = 'https://maven-central.storage-download.googleapis.com/maven2/'
 def imcUser = System.getenv('IMC_MAVEN_USER')
 def imcPass = System.getenv('IMC_MAVEN_PASSWORD')
@@ -31,12 +31,17 @@ allprojects {
         maven { url = mirror }
     }
     repositories {
-        // Mirrored mod files (curse.maven) and our own libraries are asked from our Maven before any public server.
+        // Mirrored mod files (curse.maven) and our own libraries are asked from our Maven before any public server. Only these groups:
+        // other libraries are mirrored in part (this PC's platform), and Gradle does not look elsewhere for a file a mirror lacks.
         if (ours) {
             maven {
                 name = 'ItMeCasey mirror'
                 url = 'https://itmecasey.com/maven'
                 credentials { username = imcUser; password = imcPass }
+                content {
+                    includeGroup 'curse.maven'
+                    includeGroup 'com.itmecasey'
+                }
             }
         }
         maven { url = mirror }
