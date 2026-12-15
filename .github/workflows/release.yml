@@ -63,6 +63,11 @@ jobs:
         with:
           distribution: temurin
           java-version: 25
+      - name: Gradle settings for CI (plugins come from our Maven first)
+        working-directory: .
+        run: |
+          mkdir -p ~/.gradle/init.d
+          cp .github/scripts/mirror.init.gradle ~/.gradle/init.d/
       - run: chmod +x gradlew
       - run: ./gradlew build --no-daemon
         env:

@@ -1,0 +1,33 @@
+// CI only. GitHub's runners get "429 Too Many Requests" from Maven Central and sometimes fail to download Gradle plugins from the
+// Forge, NeoForge and Fabric servers, so plugins are asked from our own Maven first (when its login is in the environment), then
+// from Google's copy of Maven Central, then from the original servers.
+def mirror = 'https://maven-central.storage-download.googleapis.com/maven2/'
+def imcUser = System.getenv('IMC_MAVEN_USER')
+def imcPass = System.getenv('IMC_MAVEN_PASSWORD')
+def ours = imcUser && imcPass
+beforeSettings { settings ->
+    settings.pluginManagement.repositories {
+        if (ours) {
+            maven {
+                name = 'ItMeCasey mirror'
+                url = 'https://itmecasey.com/maven'
+                credentials { username = imcUser; password = imcPass }
+            }
+        }
+        maven { url = mirror }
+        gradlePluginPortal()
+    }
+}
+allprojects {
+    buildscript.repositories {
+        if (ours) {
+            maven {
+                name = 'ItMeCasey mirror'
+                url = 'https://itmecasey.com/maven'
+                credentials { username = imcUser; password = imcPass }
+            }
+        }
+        maven { url = mirror }
+    }
+    repositories { maven { url = mirror } }
+}
