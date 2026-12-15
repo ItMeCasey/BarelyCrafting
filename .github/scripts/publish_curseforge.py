@@ -97,8 +97,12 @@ def request(url, data=None, headers=None):
         sys.exit(f"CurseForge answered {error.code} for {url}: {body}")
 
 
-def resolve(versions, name):
+def resolve(versions, name, types=None):
+    """The id of a game version. A Minecraft version name can also exist under "Addons"; the Minecraft one wins."""
     matches = [v for v in versions if v["name"] == name]
+    if types:
+        minecraft = [v for v in matches if types.get(v["gameVersionTypeID"], "").startswith("minecraft")]
+        matches = minecraft or matches
     if not matches:
         close = sorted({v["name"] for v in versions if name.split(".")[0] in v["name"]})[:15]
         sys.exit(f"CurseForge has no game version named '{name}'. Similar names: {close}")
@@ -139,6 +143,7 @@ def main():
         sys.exit(f"No Minecraft version has both layers at mod_version {args.version}")
 
     versions = request(f"{API}/game/versions")
+    types = {t["id"]: t["slug"] for t in request(f"{API}/game/version-types")}
     changelog = args.changelog_file.read_text(encoding="utf-8")
     plan = []
     for minecraft, java in MINECRAFT.items():
@@ -150,7 +155,7 @@ def main():
         inside = jar_versions(jar)
         if set(inside) != {"META-INF/mods.toml", "META-INF/neoforge.mods.toml"} or set(inside.values()) != {args.version}:
             sys.exit(f"{jar.name} does not carry version {args.version} in both loader metadata files: {inside}")
-        ids = [resolve(versions, minecraft), *(resolve(versions, loader) for loader in LOADERS),
+        ids = [resolve(versions, minecraft, types), *(resolve(versions, loader) for loader in LOADERS),
                resolve(versions, "Client"), resolve(versions, "Server")]
         try:
             ids.append(resolve(versions, java))
