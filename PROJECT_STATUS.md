@@ -1,7 +1,7 @@
 # Project Status
 <!-- status-format: 1 -->
 Updated: 2026-12-14
-Summary: Barely Crafting on the new Barely Core API passes its server and client tests on eight builds (26.1.2 to 26.4, Forge and NeoForge); not committed or released, and it needs a new Core release first.
+Summary: Barely Crafting 2026.12.2 is released as beta (GitHub and CurseForge) on eight builds, 26.1.2 to 26.4 on Forge and NeoForge, using the Barely Core 2026.12.2 API.
 Spend: none
 
 ## Foundation
@@ -63,4 +63,4 @@ Spend: none
 - [x] All loaders use the loader-neutral Barely Core API, with grid items shown on the station (w:3)
 - [x] New 26.1.2 and 26.4 builds, Forge and NeoForge (w:3)
 - [x] Server self test (50 checks) and client tour (9 checks) on all eight builds (w:2)
-- [ ] Publish a Barely Core with this API, raise the required version, then bump and release (w:2)
+- [x] Barely Core 2026.12.2 published; Barely Crafting 2026.12.2 released as beta (w:2)
