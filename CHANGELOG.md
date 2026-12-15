@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026.12.2
+
+- Minecraft 26.1.2 and 26.4, on Forge and NeoForge.
+- The items in the crafting grid are shown on top of the station.
+- The double arrow crafts as many as it can into your inventory, refilling from connected storage.
+- Needs a Barely Core release that carries its new API.
+
 ## 2026.12.1
 
 - Requires Barely Core.

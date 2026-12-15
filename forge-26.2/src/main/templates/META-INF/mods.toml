@@ -28,6 +28,6 @@ side = "BOTH"
 [[dependencies.${mod_id}]]
 modId = "barelycore"
 mandatory = true
-versionRange = "[2026.12.1,)"
+versionRange = "[2026.12.2,)"
 ordering = "AFTER"
 side = "BOTH"
