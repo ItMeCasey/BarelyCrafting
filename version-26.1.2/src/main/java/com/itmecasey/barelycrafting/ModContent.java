@@ -6,15 +6,12 @@ import com.itmecasey.barelycrafting.menu.StationMenu;
 import java.util.Set;
 import java.util.function.BiConsumer;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.flag.FeatureFlags;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.BlockItem;
-import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -38,14 +35,6 @@ public final class ModContent {
 
     public static Identifier id(String path) {
         return Identifier.fromNamespaceAndPath(BarelyCrafting.MODID, path);
-    }
-
-    public static CreativeModeTab creativeTab() {
-        return CreativeModeTab.builder()
-                .title(Component.translatable("itemGroup.barelycrafting"))
-                .icon(() -> new ItemStack(STATION_ITEM))
-                .displayItems((params, output) -> output.accept(STATION_ITEM))
-                .build();
     }
 
     public static void registerBlocks(BiConsumer<String, Block> out) {

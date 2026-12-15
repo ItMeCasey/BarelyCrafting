@@ -7,7 +7,9 @@ import com.itmecasey.barelycrafting.ModContent;
 import com.itmecasey.barelycore.api.compat.BarelyCoreItemStorage;
 import com.itmecasey.barelycore.api.compat.BarelyCoreTransfers;
 import com.itmecasey.barelycore.api.registration.BarelyCoreRegistrations;
+import com.itmecasey.barelycore.api.registration.BarelyCoreTabs;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
@@ -42,7 +44,8 @@ public final class NeoForgeBarelyCrafting {
         BarelyCoreRegistrations.register(BarelyCrafting.MODID, Registries.ITEM, station, id -> ModContent.STATION_ITEM);
         BarelyCoreRegistrations.register(BarelyCrafting.MODID, Registries.BLOCK_ENTITY_TYPE, station, id -> ModContent.STATION);
         BarelyCoreRegistrations.register(BarelyCrafting.MODID, Registries.MENU, station, id -> ModContent.STATION_MENU);
-        BarelyCoreRegistrations.register(BarelyCrafting.MODID, Registries.CREATIVE_MODE_TAB, "main", id -> ModContent.creativeTab());
+        BarelyCoreTabs.register(BarelyCrafting.MODID, "main", Component.translatable("itemGroup.barelycrafting"), () -> ModContent.STATION_ITEM,
+                output -> output.accept(ModContent.STATION_ITEM));
     }
 
     /** A BarelyCore item storage seen as an {@link ExternalInventory}. */

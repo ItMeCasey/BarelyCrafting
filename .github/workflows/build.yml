@@ -22,6 +22,16 @@ jobs:
       - id: plan
         run: python3 .github/scripts/plan_matrix.py build --before "${{ github.event.pull_request.base.sha || github.event.before }}" --sha "${{ github.sha }}"
 
+  core-usage:
+    # Barely Core is used, not rewritten: fails when the mod's source does what Core already provides (packets, storage, registration,
+    # tabs, fluids, config, menus, screens, key mappings). Source of the script: Mod-Playbook/core-usage/check_core_usage.py.
+    needs: plan
+    if: needs.plan.outputs.any == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: python3 scripts/check_core_usage.py
+
   versions:
     # Releases are tagged v<mod_version> and publish the Minecraft versions whose Forge and NeoForge modules carry that
     # number, so the two loaders of one Minecraft version must agree. Versions of different Minecraft versions may differ,
