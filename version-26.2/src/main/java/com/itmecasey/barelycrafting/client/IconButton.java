@@ -17,12 +17,12 @@ import net.minecraft.network.chat.Component;
 final class IconButton extends CoreButton {
     static final int SIZE = GlyphButton.SIZE;
     private final Glyph glyph;
-    private final Runnable action;
+    private final java.util.function.Consumer<Boolean> action;
     private final BooleanSupplier usable;
 
-    IconButton(int x, int y, String icon, Component tip, BooleanSupplier usable, Runnable action) {
+    IconButton(int x, int y, Glyph glyph, Component tip, BooleanSupplier usable, java.util.function.Consumer<Boolean> action) {
         super(x, y, SIZE, SIZE, tip);
-        this.glyph = new Glyph("barelycrafting", icon);
+        this.glyph = glyph;
         this.action = action;
         this.usable = usable;
         setTooltip(Tooltip.create(tip));
@@ -31,8 +31,13 @@ final class IconButton extends CoreButton {
     @Override
     protected void press() {
         if (usable.getAsBoolean()) {
-            action.run();
+            action.accept(false);
         }
+    }
+
+    @Override
+    public void onPress(net.minecraft.client.input.InputWithModifiers input) {
+        if (usable.getAsBoolean()) action.accept(input.hasShiftDown());
     }
 
     @Override

@@ -37,9 +37,10 @@ public final class Neighbors {
 
     /** The neighboring storages in pull order. Empty when neighbor use is switched off. */
     public static List<ExternalInventory> scan(Level level, BlockPos pos) {
+        var station = level.getBlockEntity(pos) instanceof com.itmecasey.barelycrafting.block.StationBlockEntity be ? be : null;
         List<ExternalInventory> out = new ArrayList<>();
         for (Found f : scanFull(level, pos)) {
-            out.add(f.inventory());
+            if (station == null || !station.storageLocked(f.side().ordinal())) out.add(f.inventory());
         }
         return out;
     }

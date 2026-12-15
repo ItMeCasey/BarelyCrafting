@@ -1,7 +1,7 @@
 # Project Status
 <!-- status-format: 1 -->
-Updated: 2026-12-13
-Summary: Barely Crafting 2026.12.1 moves the station screen onto Barely Core (required); all four builds pass unit tests and the server self test, the new screen was seen in a NeoForge 26.3 client, released as beta (GitHub and CurseForge).
+Updated: 2026-12-14
+Summary: Barely Crafting on the new Barely Core API passes its server and client tests on eight builds (26.1.2 to 26.4, Forge and NeoForge); not committed or released, and it needs a new Core release first.
 Spend: none
 
 ## Foundation
@@ -12,10 +12,10 @@ Spend: none
 
 ## Crafting Station
 - [x] Block, block entity and menu with a persistent 3x3 grid (saved per slot, drops on break) (w:4)
-- [x] Result slot: click, shift-click craft-max, leftovers, full inventory, mismatched cursor (w:4)
+- [x] Result slot: click, shift-click into the selected storage, leftovers, full storage, mismatched cursor (w:4)
 - [x] Crafting from neighboring storages (six sides, set order, grid first then neighbors, refill) (w:5)
 - [x] Connected panel: block-icon tab per storage, real slots, per-storage wheel and bar scrolling, windowed sync, no cap on storages or slots; seen scrolled next to a dev-only 216-slot storage on NeoForge 26.2 and Forge 26.3 (w:4)
-- [x] Button column: clear, rotate, mirror, balance, refill, craft all, tooltips on top, config switches (w:4)
+- [x] Button column: clear, rotate, mirror, balance, refill, craft into inventory or storage, tooltips on top, config switches (w:4)
 - [x] BEI plus button fills the grid (w:2)
 
 - [x] Themes and panels come from Barely Core (light, medium, dark); ui.theme and the client config removed; light and dark seen on NeoForge 26.3 (w:3)
@@ -58,3 +58,9 @@ Spend: none
 - [x] Wiki deployed (Project Manager, 2026-11-13) (w:1)
 - [x] Added to the Command Center projects.json (w:1)
 - [x] Release 2026.12.1 with Barely Core as a required CurseForge dependency (w:2)
+
+## Core 2
+- [x] All loaders use the loader-neutral Barely Core API, with grid items shown on the station (w:3)
+- [x] New 26.1.2 and 26.4 builds, Forge and NeoForge (w:3)
+- [x] Server self test (50 checks) and client tour (9 checks) on all eight builds (w:2)
+- [ ] Publish a Barely Core with this API, raise the required version, then bump and release (w:2)

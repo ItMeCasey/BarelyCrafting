@@ -1,4 +1,8 @@
 {
+  "gui.barelycrafting.lock_storage": "Exclude this storage from automatic crafting",
+  "gui.barelycrafting.unlock_storage": "Allow automatic crafting to use this storage",
+  "gui.barelycrafting.storage_locked": "Automatic crafting locked",
+  "gui.barelycrafting.tip_craft_storage": "Craft one into selected storage (Shift: craft all)",
   "itemGroup.barelycrafting": "Barely Crafting",
   "block.barelycrafting.crafting_station": "Crafting Station",
   "gui.barelycrafting.tip_clear": "Clear",
@@ -6,7 +10,7 @@
   "gui.barelycrafting.tip_mirror": "Mirror",
   "gui.barelycrafting.tip_balance": "Balance",
   "gui.barelycrafting.tip_refill": "Refill",
-  "gui.barelycrafting.tip_craft_all": "Craft All",
+  "gui.barelycrafting.tip_craft_all": "Craft All (Shift: into selected storage)",
   "gui.barelycrafting.connected": "Connected",
   "gui.barelycrafting.side_down": "Below",
   "gui.barelycrafting.side_up": "Above",

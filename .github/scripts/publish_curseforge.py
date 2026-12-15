@@ -26,8 +26,10 @@ API = "https://minecraft.curseforge.com/api"
 
 # Minecraft version -> Java version name on CurseForge
 MINECRAFT = {
+    "26.1.2": "Java 25",
     "26.2": "Java 25",
     "26.3": "Java 25",
+    "26.4": "Java 25",
 }
 LOADERS = ("Forge", "NeoForge")
 RELEASE_TYPES = ("alpha", "beta", "release")

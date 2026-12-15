@@ -92,6 +92,11 @@ public final class Crafter {
 
     /** As {@link #craftOnce(ServerLevel, Container, List, ServerPlayer)}; with the station's position, ModJS script events fire. */
     public static ItemStack craftOnce(ServerLevel level, Container grid, List<ExternalInventory> neighbors, ServerPlayer player, @Nullable BlockPos station) {
+        return craftOnce(level, grid, neighbors, player, station, true);
+    }
+
+    public static ItemStack craftOnce(ServerLevel level, Container grid, List<ExternalInventory> neighbors,
+                                      ServerPlayer player, @Nullable BlockPos station, boolean refillFromStorage) {
         CraftingInput input = input(grid);
         Optional<RecipeHolder<CraftingRecipe>> found = lookup(level, input);
         if (found.isEmpty()) {
@@ -127,7 +132,7 @@ public final class Crafter {
                 } else {
                     extras.add(rem.copy());
                 }
-            } else if (now.isEmpty()) {
+            } else if (refillFromStorage && now.isEmpty()) {
                 refill[i] = key;
             }
         }
@@ -190,6 +195,41 @@ public final class Crafter {
         return crafts;
     }
 
+    /** Sends a single recipe result to storage without refilling the grid from storage. */
+    public static boolean craftOnceToStorage(ServerLevel level, Container grid, List<ExternalInventory> neighbors,
+                                             ServerPlayer player, BlockPos station, ExternalInventory destination) {
+        var preview = preview(level, grid);
+        if (preview.isEmpty() || !destination.insert(preview.copy(), true).isEmpty()) return false;
+        var result = craftOnce(level, grid, neighbors, player, station, false);
+        if (result.isEmpty()) return false;
+        var rest = destination.insert(result, false);
+        if (!rest.isEmpty()) give(player, rest);
+        return true;
+    }
+
+    /** Crafts into one selected storage and stops before crafting a result that does not fit. */
+    public static int craftMaxToStorage(ServerLevel level, Container grid, List<ExternalInventory> neighbors,
+                                        ServerPlayer player, BlockPos station, ExternalInventory destination) {
+        int limit = Math.max(1, Settings.getInt("craft.max_per_click"));
+        int crafts = 0;
+        ItemStack first = ItemStack.EMPTY;
+        while (crafts < limit) {
+            var preview = preview(level, grid);
+            if (preview.isEmpty() || (!first.isEmpty() && !ItemStack.isSameItemSameComponents(first, preview))
+                    || !destination.insert(preview.copy(), true).isEmpty()) break;
+            if (first.isEmpty()) first = preview.copy();
+            var crafted = craftOnce(level, grid, neighbors, player, station);
+            if (crafted.isEmpty()) break;
+            var rest = destination.insert(crafted, false);
+            crafts++;
+            if (!rest.isEmpty()) {
+                // Recipe remainders or craft event listeners can change the destination after simulation.
+                give(player, rest);
+                break;
+            }
+        }
+        return crafts;
+    }
     /** True when the main inventory (hotbar included) has room for the whole stack. */
     public static boolean canHold(Inventory inv, ItemStack stack) {
         int room = 0;

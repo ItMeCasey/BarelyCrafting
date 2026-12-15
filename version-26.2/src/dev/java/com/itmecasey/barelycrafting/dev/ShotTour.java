@@ -186,8 +186,8 @@ public final class ShotTour {
             for (int i = 0; i < 3; i++) {
                 be.grid.setItem(i, new ItemStack(Items.COBBLESTONE, 2));
             }
-            be.grid.setItem(4, new ItemStack(Items.STICK, 1));
-            be.grid.setItem(7, new ItemStack(Items.STICK, 1));
+            be.grid.setItem(4, new ItemStack(Items.STICK, 2));
+            be.grid.setItem(7, new ItemStack(Items.STICK, 2));
             ServerPlayer p = server.getPlayerList().getPlayers().get(0);
             p.getInventory().add(new ItemStack(Items.OAK_PLANKS, 40));
         }));
@@ -230,7 +230,7 @@ public final class ShotTour {
             StationBlockEntity be = (StationBlockEntity) level.getBlockEntity(station);
             LOGGER.info("BARELYCRAFTING-SHOTS grid before craft: {} {} {} | {} | {}", be.grid.getItem(0), be.grid.getItem(1), be.grid.getItem(2), be.grid.getItem(4), be.grid.getItem(7));
         }));
-        then(10, () -> clientClick(StationMenu.RESULT, ContainerInput.QUICK_MOVE));
+        then(10, () -> clickInventoryCraft(false));
         then(20, () -> onServer(server -> {
             ServerLevel level = server.overworld();
             StationBlockEntity be = (StationBlockEntity) level.getBlockEntity(station);
@@ -248,7 +248,10 @@ public final class ShotTour {
                     cobble += chest.getItem(i).getCount();
                 }
             }
-            LOGGER.info("BARELYCRAFTING-SHOTS after shift-click: pickaxes={} cobbleInChest={} gridEmpty={}", pick, cobble, be.grid.isEmpty());
+            // 4 sticks in the grid and 32 in the chest make 18 pickaxes, then the sticks run out.
+            LOGGER.info("BARELYCRAFTING-SHOTS {} Craft All click produced {} pickaxes into the inventory",
+                    pick == 18 ? "PASS" : "FAIL", pick);
+            chest.setItem(1, new ItemStack(Items.STICK, 30));
         }));
         shoot("gui_after_craft", 15);
         if (System.getenv("BARELYCRAFTING_BEI") != null) {
@@ -264,6 +267,107 @@ public final class ShotTour {
             }));
             shoot("gui_bei_plus", 10);
         }
+        then(3, () -> press(StationMenu.BTN_TAB + 2));
+        then(12, () -> clickStorage(0));
+        then(12, () -> {
+            if (!menu().getCarried().is(Items.OAK_PLANKS)) throw new AssertionError("Connected chest pickup failed");
+            LOGGER.info("BARELYCRAFTING-SHOTS PASS connected chest pickup");
+            clickStorage(5);
+        });
+        then(12, () -> {
+            if (!menu().getCarried().isEmpty()) throw new AssertionError("Connected chest deposit failed");
+            onServer(server -> {
+                var chest = (Container) server.overworld().getBlockEntity(new BlockPos(1, y, 0));
+                if (!chest.getItem(5).is(Items.OAK_PLANKS) || !chest.getItem(0).isEmpty()) {
+                    LOGGER.error("BARELYCRAFTING-SHOTS FAIL chest slots did not receive the deposit");
+                    return;
+                }
+                LOGGER.info("BARELYCRAFTING-SHOTS PASS connected chest deposit");
+                var grid = ((StationBlockEntity) server.overworld().getBlockEntity(station)).grid;
+                grid.clearContent();
+                grid.setItem(0, new ItemStack(Items.OAK_PLANKS));
+                grid.setItem(3, new ItemStack(Items.OAK_PLANKS));
+            });
+        });
+        then(12, () -> press(StationMenu.BTN_CRAFT_STORAGE));
+        then(12, () -> onServer(server -> {
+            var chest = (Container) server.overworld().getBlockEntity(new BlockPos(1, y, 0));
+            if (chest.getItem(1).is(Items.STICK) && chest.getItem(1).getCount() >= 4
+                    && !((StationBlockEntity) server.overworld().getBlockEntity(station)).grid.getItem(0).is(Items.OAK_PLANKS)) {
+                LOGGER.info("BARELYCRAFTING-SHOTS PASS crafting into connected chest");
+            } else {
+                LOGGER.error("BARELYCRAFTING-SHOTS FAIL crafted output did not arrive in the chest");
+            }
+        }));
+        then(12, () -> {
+            press(StationMenu.BTN_TAB + 2);
+            onServer(server -> {
+                var chest = (Container) server.overworld().getBlockEntity(new BlockPos(1, y, 0));
+                chest.setItem(5, new ItemStack(Items.DIAMOND, 16));
+                for (int i = 6; i <= 9; i++) chest.setItem(i, ItemStack.EMPTY);
+            });
+        });
+        then(12, () -> clickStorage(5));
+        then(12, () -> dragStorage(6, 7, com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT));
+        then(12, () -> onServer(server -> {
+            var chest = (Container) server.overworld().getBlockEntity(new BlockPos(1, y, 0));
+            boolean passed = chest.getItem(5).isEmpty() && chest.getItem(6).is(Items.DIAMOND)
+                    && chest.getItem(6).getCount() == 8 && chest.getItem(7).is(Items.DIAMOND)
+                    && chest.getItem(7).getCount() == 8;
+            LOGGER.info("BARELYCRAFTING-SHOTS {} chest left drag splits a stack", passed ? "PASS" : "FAIL");
+        }));
+        then(12, () -> clickStorage(6));
+        then(12, () -> dragStorage(8, 9, com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT));
+        then(12, () -> onServer(server -> {
+            var chest = (Container) server.overworld().getBlockEntity(new BlockPos(1, y, 0));
+            var player = server.getPlayerList().getPlayers().getFirst();
+            boolean passed = chest.getItem(6).isEmpty() && chest.getItem(8).is(Items.DIAMOND)
+                    && chest.getItem(8).getCount() == 1 && chest.getItem(9).is(Items.DIAMOND)
+                    && chest.getItem(9).getCount() == 1 && player.containerMenu.getCarried().getCount() == 6;
+            LOGGER.info("BARELYCRAFTING-SHOTS {} chest right drag places one per slot", passed ? "PASS" : "FAIL");
+        }));
+        then(10, () -> onServer(server -> {
+            var level = server.overworld();
+            var player = server.getPlayerList().getPlayers().getFirst();
+            player.containerMenu.setCarried(ItemStack.EMPTY);
+            var grid = ((StationBlockEntity) level.getBlockEntity(station)).grid;
+            grid.clearContent();
+            grid.setItem(0, new ItemStack(Items.DIAMOND_BLOCK));
+            ((Container) level.getBlockEntity(new BlockPos(1, y, 0))).setItem(10, new ItemStack(Items.DIAMOND_BLOCK, 3));
+        }));
+        then(12, () -> clickInventoryCraft(false));
+        then(12, () -> onServer(server -> {
+            var level = server.overworld();
+            var player = server.getPlayerList().getPlayers().getFirst();
+            var grid = ((StationBlockEntity) level.getBlockEntity(station)).grid;
+                        var chest = (Container) level.getBlockEntity(new BlockPos(1, y, 0));
+            LOGGER.info("BARELYCRAFTING-SHOTS {} Craft All click used the grid and the chest stock into the inventory",
+                    grid.isEmpty() && chest.getItem(10).isEmpty()
+                            && player.getInventory().countItem(Items.DIAMOND) == 36 ? "PASS" : "FAIL");
+            grid.setItem(0, new ItemStack(Items.DIAMOND_BLOCK));
+            chest.setItem(10, new ItemStack(Items.DIAMOND_BLOCK, 2));
+        }));
+        then(12, () -> clickCraftButton(false, true));
+        then(12, () -> onServer(server -> {
+            var level = server.overworld();
+            var player = server.getPlayerList().getPlayers().getFirst();
+            var chest = (Container) level.getBlockEntity(new BlockPos(1, y, 0));
+            var grid = ((StationBlockEntity) level.getBlockEntity(station)).grid;
+            LOGGER.info("BARELYCRAFTING-SHOTS {} normal chest-glyph click deposited nine diamonds without pulling chest stock",
+                    grid.isEmpty() && chest.getItem(10).getCount() == 2 && chest.countItem(Items.DIAMOND) == 19
+                            && player.getInventory().countItem(Items.DIAMOND) == 36 ? "PASS" : "FAIL");
+            grid.setItem(0, chest.removeItem(10, 1));
+        }));
+        then(12, () -> clickInventoryCraft(true));
+        then(12, () -> onServer(server -> {
+            var level = server.overworld();
+            var player = server.getPlayerList().getPlayers().getFirst();
+            var chest = (Container) level.getBlockEntity(new BlockPos(1, y, 0));
+            var grid = ((StationBlockEntity) level.getBlockEntity(station)).grid;
+            LOGGER.info("BARELYCRAFTING-SHOTS {} Shift on-screen click crafted remaining diamond blocks into the chest",
+                    grid.isEmpty() && chest.countItem(Items.DIAMOND) == 37
+                            && player.getInventory().countItem(Items.DIAMOND) == 36 ? "PASS" : "FAIL");
+        }));
         // The big storage: its tab, then the wheel scrolls its window down to row 12 and the mouse rests on an item.
         then(3, () -> press(StationMenu.BTN_TAB));
         then(15, () -> wheel(12));
@@ -351,6 +455,43 @@ public final class ShotTour {
         } catch (ReflectiveOperationException e) {
             LOGGER.error("BARELYCRAFTING-SHOTS bei plus failed", e);
         }
+    }
+
+    private static net.minecraft.client.input.MouseButtonEvent storageEvent(
+            com.itmecasey.barelycrafting.client.StationScreen screen, int slot, int button) {
+        double x = screen.guiLeft() + StationMenu.VIEW_X + (slot % StationMenu.VIEW_COLS) * 18 + 8;
+        double y = screen.guiTop() + StationMenu.VIEW_Y + (slot / StationMenu.VIEW_COLS) * 18 + 8;
+        return new net.minecraft.client.input.MouseButtonEvent(x, y, new net.minecraft.client.input.MouseButtonInfo(button, 0));
+    }
+
+    private static void clickStorage(int slot) {
+        var screen = (com.itmecasey.barelycrafting.client.StationScreen) Minecraft.getInstance().gui.screen();
+        var event = storageEvent(screen, slot, com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT);
+        screen.mouseClicked(event, false);
+        screen.mouseReleased(event);
+    }
+
+    private static void dragStorage(int from, int to, int button) {
+        var screen = (com.itmecasey.barelycrafting.client.StationScreen) Minecraft.getInstance().gui.screen();
+        var start = storageEvent(screen, from, button);
+        var end = storageEvent(screen, to, button);
+        screen.mouseClicked(start, false);
+        screen.mouseDragged(end, end.x() - start.x(), end.y() - start.y());
+        screen.mouseReleased(end);
+    }
+
+    private static void clickInventoryCraft(boolean shift) {
+        clickCraftButton(shift, false);
+    }
+
+    private static void clickCraftButton(boolean shift, boolean chest) {
+        var screen = (com.itmecasey.barelycrafting.client.StationScreen) Minecraft.getInstance().gui.screen();
+        var event = new net.minecraft.client.input.MouseButtonEvent(screen.guiLeft() + (chest ? 156 : 142),
+                screen.guiTop() + 80, new net.minecraft.client.input.MouseButtonInfo(
+                com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT,
+                shift ? com.mojang.blaze3d.platform.InputConstants.MOD_SHIFT : 0));
+        screen.mouseClicked(event, false);
+        screen.mouseReleased(event);
     }
 
     private static void press(int id) {

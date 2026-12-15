@@ -100,6 +100,22 @@ public final class Inventories {
         }
 
         @Override
+        public ItemStack insertSlot(int slot, ItemStack stack, boolean simulate) {
+            int index = slots[slot];
+            if (!container.canPlaceItem(index, stack)
+                    || (sided != null && !sided.canPlaceItemThroughFace(index, stack, face))) return stack;
+            var current = container.getItem(index);
+            if (!current.isEmpty() && !ItemStack.isSameItemSameComponents(current, stack)) return stack;
+            int limit = Math.min(container.getMaxStackSize(), stack.getMaxStackSize());
+            int count = Math.min(stack.getCount(), Math.max(0, limit - current.getCount()));
+            if (count > 0 && !simulate) {
+                container.setItem(index, stack.copyWithCount(current.getCount() + count));
+                container.setChanged();
+            }
+            return count == stack.getCount() ? ItemStack.EMPTY : stack.copyWithCount(stack.getCount() - count);
+        }
+
+        @Override
         public ItemStack extract(int slot, int amount, boolean simulate) {
             int s = slots[slot];
             ItemStack in = container.getItem(s);

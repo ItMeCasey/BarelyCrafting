@@ -1,21 +1,17 @@
 package com.itmecasey.barelycrafting.forge;
 
+import com.itmecasey.barelycore.api.client.BarelyCoreClient;
 import com.itmecasey.barelycrafting.ModContent;
+import com.itmecasey.barelycrafting.client.StationOverlays;
 import com.itmecasey.barelycrafting.client.StationScreen;
-import net.minecraft.client.gui.screens.MenuScreens;
-import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
-import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 
-/** Client-only setup: the screen. The event only fires on a client. */
+/** Client-only setup: the screen and the items shown on the station. */
 final class ForgeClient {
     private ForgeClient() {
     }
 
-    static void install(FMLJavaModLoadingContext context) {
-        FMLClientSetupEvent.getBus(context.getModBusGroup()).addListener(ForgeClient::setup);
-    }
-
-    private static void setup(FMLClientSetupEvent event) {
-        event.enqueueWork(() -> MenuScreens.register(ModContent.STATION_MENU, StationScreen::new));
+    static void register() {
+        BarelyCoreClient.screen(() -> ModContent.STATION_MENU, StationScreen::new);
+        BarelyCoreClient.tick(client -> StationOverlays.tick());
     }
 }

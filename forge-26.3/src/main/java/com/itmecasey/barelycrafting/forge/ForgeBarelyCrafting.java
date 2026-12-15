@@ -4,65 +4,68 @@ import com.itmecasey.barelycrafting.BarelyCrafting;
 import com.itmecasey.barelycrafting.ExternalInventory;
 import com.itmecasey.barelycrafting.Inventories;
 import com.itmecasey.barelycrafting.ModContent;
+import com.itmecasey.barelycore.api.compat.BarelyCoreItemStorage;
+import com.itmecasey.barelycore.api.compat.BarelyCoreTransfers;
+import com.itmecasey.barelycore.api.registration.BarelyCoreRegistrations;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 import net.minecraftforge.fml.loading.FMLPaths;
-import net.minecraftforge.items.IItemHandler;
-import net.minecraftforge.items.ItemHandlerHelper;
-import net.minecraftforge.registries.RegisterEvent;
 
-/** Forge entry point for Minecraft 26.x. Registers the content and teaches the station to read Forge item handlers. */
+/** Forge entry point for Minecraft 26.x. Registers the content and teaches the station to read neighboring item storage. */
 @Mod(BarelyCrafting.MODID)
 public final class ForgeBarelyCrafting {
     public ForgeBarelyCrafting(FMLJavaModLoadingContext context) {
         BarelyCrafting.init(FMLPaths.CONFIGDIR::get, context.getContainer().getModInfo().getVersion().toString(), org.slf4j.LoggerFactory.getLogger("BarelyCrafting")::info);
-        ForgeConfig.register(context);
-        RegisterEvent.getBus(context.getModBusGroup()).addListener(ForgeBarelyCrafting::register);
-        ForgeClient.install(context);
+        ForgeConfig.register();
+        register();
+        if (net.minecraftforge.fml.loading.FMLEnvironment.dist == net.minecraftforge.api.distmarker.Dist.CLIENT) {
+            ForgeClient.register();
+        }
         com.itmecasey.barelycrafting.Crafter.craftedHook = net.minecraftforge.event.ForgeEventFactory::firePlayerCraftingEvent;
         Inventories.loaderFinder = (level, pos, face) -> {
-            BlockEntity be = level.getBlockEntity(pos);
-            if (be == null) {
-                return null;
-            }
-            IItemHandler handler = be.getCapability(ForgeCapabilities.ITEM_HANDLER, face).orElse(null);
-            return handler == null ? null : new HandlerView(handler);
+            BarelyCoreItemStorage storage = BarelyCoreTransfers.items(level, pos, face);
+            return storage == null ? null : new StorageView(storage);
         };
         com.itmecasey.barelycrafting.Dev.call("com.itmecasey.barelycrafting.forge.dev.ForgeDev", "install", context);
     }
 
-    private static void register(RegisterEvent event) {
-        event.register(Registries.BLOCK, helper -> ModContent.registerBlocks((name, v) -> helper.register(ModContent.id(name), v)));
-        event.register(Registries.ITEM, helper -> ModContent.registerItems((name, v) -> helper.register(ModContent.id(name), v)));
-        event.register(Registries.BLOCK_ENTITY_TYPE, helper -> ModContent.registerBlockEntities((name, v) -> helper.register(ModContent.id(name), v)));
-        event.register(Registries.MENU, helper -> ModContent.registerMenus((name, v) -> helper.register(ModContent.id(name), v)));
-        event.register(Registries.CREATIVE_MODE_TAB, helper -> helper.register(ModContent.id("main"), ModContent.creativeTab()));
+    /** Registered through BarelyCore; the factories run when the loader fills each registry. */
+    private static void register() {
+        String station = "crafting_station";
+        BarelyCoreRegistrations.register(BarelyCrafting.MODID, Registries.BLOCK, station, id -> ModContent.STATION_BLOCK);
+        BarelyCoreRegistrations.register(BarelyCrafting.MODID, Registries.ITEM, station, id -> ModContent.STATION_ITEM);
+        BarelyCoreRegistrations.register(BarelyCrafting.MODID, Registries.BLOCK_ENTITY_TYPE, station, id -> ModContent.STATION);
+        BarelyCoreRegistrations.register(BarelyCrafting.MODID, Registries.MENU, station, id -> ModContent.STATION_MENU);
+        BarelyCoreRegistrations.register(BarelyCrafting.MODID, Registries.CREATIVE_MODE_TAB, "main", id -> ModContent.creativeTab());
     }
 
-    /** A Forge item handler seen as an {@link ExternalInventory}. */
-    private record HandlerView(IItemHandler handler) implements ExternalInventory {
+    /** A BarelyCore item storage seen as an {@link ExternalInventory}. */
+    private record StorageView(BarelyCoreItemStorage storage) implements ExternalInventory {
         @Override
         public int slots() {
-            return handler.getSlots();
+            return storage.size();
         }
 
         @Override
         public ItemStack get(int slot) {
-            return handler.getStackInSlot(slot);
+            return storage.getStack(slot);
         }
 
         @Override
         public ItemStack insert(ItemStack stack, boolean simulate) {
-            return ItemHandlerHelper.insertItem(handler, stack, simulate);
+            return storage.insert(stack, simulate);
+        }
+
+        @Override
+        public ItemStack insertSlot(int slot, ItemStack stack, boolean simulate) {
+            return storage.insertSlot(slot, stack, simulate);
         }
 
         @Override
         public ItemStack extract(int slot, int amount, boolean simulate) {
-            return handler.extractItem(slot, amount, simulate);
+            return storage.extract(slot, amount, simulate);
         }
     }
 }

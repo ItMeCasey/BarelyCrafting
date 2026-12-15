@@ -1,0 +1,23 @@
+package com.itmecasey.barelycrafting.forge.dev;
+
+import com.itmecasey.barelycrafting.dev.SelfTest;
+import com.itmecasey.barelycrafting.dev.ShotTour;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.server.ServerStartedEvent;
+import net.minecraftforge.fml.loading.FMLEnvironment;
+
+/** Development hooks for Forge: the server self test and the client screenshot tour. Only built with -PdevTools. */
+public final class ForgeDev {
+    private ForgeDev() {
+    }
+
+    public static void install(Object context) {
+        if (SelfTest.requested()) {
+            ServerStartedEvent.BUS.addListener((ServerStartedEvent e) -> SelfTest.run(e.getServer()));
+            net.minecraftforge.event.entity.player.PlayerEvent.ItemCraftedEvent.BUS.addListener((net.minecraftforge.event.entity.player.PlayerEvent.ItemCraftedEvent e) -> SelfTest.craftedEvents.incrementAndGet());
+        }
+        if (FMLEnvironment.dist.isClient() && System.getenv("BARELYCRAFTING_SHOTS") != null) {
+            TickEvent.ClientTickEvent.Post.BUS.addListener((TickEvent.ClientTickEvent.Post e) -> ShotTour.tick());
+        }
+    }
+}

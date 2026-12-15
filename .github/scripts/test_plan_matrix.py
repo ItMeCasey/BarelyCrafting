@@ -91,7 +91,7 @@ class SyntheticBuild(unittest.TestCase):
         nothing = pm.outputs([])
         self.assertEqual((nothing["any"], nothing["test"], nothing["count"], nothing["combine"], nothing["matrix"]),
                          ("false", "false", "0", "", '{"include": []}'))
-        self.assertEqual(pm.outputs(pm.NAMES)["combine"], "26.2 26.3")
+        self.assertEqual(pm.outputs(pm.NAMES)["combine"], "26.1.2 26.2 26.3 26.4")
         self.assertEqual(pm.outputs(["forge-26.3"])["test"], "false")
 
 

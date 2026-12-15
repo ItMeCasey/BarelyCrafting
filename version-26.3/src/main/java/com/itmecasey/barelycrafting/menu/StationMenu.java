@@ -51,7 +51,7 @@ public class StationMenu extends AbstractContainerMenu {
     public static final int VIEW_COLS = 9;
     public static final int VIEW_ROWS = 6;
     public static final int VIEW_PER = VIEW_COLS * VIEW_ROWS;
-    public static final int VIEW_X = -198;
+    public static final int VIEW_X = -186;
     public static final int VIEW_Y = 34;
     public static final int BTN_TAB = 200;
     /** {@code BTN_SCROLL + tab * 10000 + row} sets the first visible row of one storage. */
@@ -64,6 +64,14 @@ public class StationMenu extends AbstractContainerMenu {
     public static final int BTN_BALANCE = 4;
     public static final int BTN_REFILL = 5;
     public static final int BTN_CRAFT_ALL = 6;
+    public static final int BTN_CRAFT_STORAGE = 7;
+    public static final int BTN_CRAFT_STORAGE_ONCE = 8;
+    public static final int BTN_STORAGE_LOCK = 210;
+    public static final int BTN_STORAGE_SLOT = 2_000_000;
+    public static final int STORAGE_SIDE_STRIDE = 100_000;
+    public static final int BTN_STORAGE_DRAG = 10_000_000;
+    public static final int DRAG_SIDE_STRIDE = 4_194_304;
+    public static final int DRAG_SLOT_STRIDE = 128;
     /** The names ModJS scripts see for buttons 1 to 6. */
     private static final String[] BUTTON_NAMES = {"clear", "rotate", "mirror", "balance", "refill", "craft_all"};
     /** Used by recipe viewers: empties the grid (not controlled by the button settings). */
@@ -76,9 +84,9 @@ public class StationMenu extends AbstractContainerMenu {
     private static final int D_STORAGES = 0;
     private static final int D_CRAFTS = 1;
     private static final int D_STOCK = 2;
-    /** Per connected storage (up to 6): side + 1 (0 = none), block id, slots in use, slots in total. */
+    /** Per connected storage (up to 6): side + 1 (0 = none), block id, used slots, total slots, lock. */
     private static final int D_NEIGH = D_STOCK + GRID;
-    private static final int NEIGH_FIELDS = 4;
+    private static final int NEIGH_FIELDS = 5;
     private static final int D_SEL = D_NEIGH + 6 * NEIGH_FIELDS;
     private static final int D_SCROLL = D_SEL + 1;
 
@@ -220,6 +228,19 @@ public class StationMenu extends AbstractContainerMenu {
         return data.get(D_NEIGH + n * NEIGH_FIELDS + 3);
     }
 
+    public boolean neighborLocked(int n) {
+        return data.get(D_NEIGH + n * NEIGH_FIELDS + 4) != 0;
+    }
+
+    private StationBlockEntity station(ServerLevel server) {
+        return server.getBlockEntity(pos) instanceof StationBlockEntity be ? be : null;
+    }
+
+    private boolean storageLocked(ServerLevel server, int side) {
+        var station = station(server);
+        return station != null && station.storageLocked(side);
+    }
+
     public Container grid() {
         return grid;
     }
@@ -251,9 +272,11 @@ public class StationMenu extends AbstractContainerMenu {
         List<Neighbors.Found> found = Neighbors.scanFull(server, pos);
         List<ExternalInventory> neighbors = new java.util.ArrayList<>();
         for (Neighbors.Found f : found) {
-            neighbors.add(f.inventory());
+            if (!storageLocked(server, f.side().ordinal())) neighbors.add(f.inventory());
         }
-        data.set(D_STORAGES, neighbors.size());
+        // Locked inventories stay in the visible tab list. The filtered list above is only for
+        // automatic ingredient sourcing and crafting destinations.
+        data.set(D_STORAGES, found.size());
         for (int n = 0; n < 6; n++) {
             int base = D_NEIGH + n * NEIGH_FIELDS;
             if (n < found.size()) {
@@ -269,11 +292,13 @@ public class StationMenu extends AbstractContainerMenu {
                 data.set(base + 1, BuiltInRegistries.BLOCK.getId(server.getBlockState(pos.relative(f.side())).getBlock()));
                 data.set(base + 2, Math.min(32767, used));
                 data.set(base + 3, Math.min(32767, inv.slots()));
+                data.set(base + 4, storageLocked(server, f.side().ordinal()) ? 1 : 0);
             } else {
                 data.set(base, 0);
                 data.set(base + 1, 0);
                 data.set(base + 2, 0);
                 data.set(base + 3, 0);
+                data.set(base + 4, 0);
             }
         }
         if (found.isEmpty()) {
@@ -340,10 +365,63 @@ public class StationMenu extends AbstractContainerMenu {
         super.clicked(slotIndex, button, input, player);
     }
 
+    private ExternalInventory selectedStorage(ServerLevel server, int expectedSide) {
+        int side = neighborSide(selectedTab());
+        if (side < 0 || (expectedSide >= 0 && side != expectedSide)) return null;
+        for (var found : Neighbors.scanFull(server, pos)) {
+            if (found.side().ordinal() == side) return found.inventory();
+        }
+        return null;
+    }
+
+    private boolean storageClick(ServerLevel server, int code) {
+        int side = code / STORAGE_SIDE_STRIDE;
+        int cell = code % STORAGE_SIDE_STRIDE;
+        int slot = cell / 2;
+        int first = viewScroll() * VIEW_COLS;
+        if (slot < first || slot >= first + VIEW_PER) return false;
+        var storage = selectedStorage(server, side);
+        if (storage == null || slot >= storage.slots()) return false;
+        boolean right = cell % 2 == 1;
+        var carried = getCarried();
+        if (carried.isEmpty()) {
+            var stored = storage.get(slot);
+            if (!stored.isEmpty()) {
+                int count = Math.min(stored.getMaxStackSize(), right ? (stored.getCount() + 1) / 2 : stored.getCount());
+                setCarried(storage.extract(slot, count, false));
+            }
+        } else {
+            var offered = right ? carried.copyWithCount(1) : carried.copy();
+            var leftover = storage.insertSlot(slot, offered, false);
+            carried.shrink(offered.getCount() - leftover.getCount());
+            if (carried.isEmpty()) setCarried(ItemStack.EMPTY);
+        }
+        dirty = true;
+        return true;
+    }
+    private boolean storageDrag(ServerLevel server, int code) {
+        int side = code / DRAG_SIDE_STRIDE;
+        int cell = code % DRAG_SIDE_STRIDE;
+        int slot = cell / DRAG_SLOT_STRIDE;
+        int count = cell % DRAG_SLOT_STRIDE;
+        int first = viewScroll() * VIEW_COLS;
+        var carried = getCarried();
+        if (count == 0 || carried.isEmpty() || slot < first || slot >= first + VIEW_PER) return false;
+        var storage = selectedStorage(server, side);
+        if (storage == null || slot >= storage.slots()) return false;
+        int offered = Math.min(count, carried.getCount());
+        var rest = storage.insertSlot(slot, carried.copyWithCount(offered), false);
+        carried.shrink(offered - rest.getCount());
+        if (carried.isEmpty()) setCarried(ItemStack.EMPTY);
+        dirty = true;
+        return true;
+    }
+
     private void resultClick(ServerLevel server, ServerPlayer player, ContainerInput input) {
         List<ExternalInventory> neighbors = Neighbors.scan(server, pos);
         if (input == ContainerInput.QUICK_MOVE) {
-            Crafter.craftMax(server, grid, neighbors, player, pos);
+            var storage = storageLocked(server, neighborSide(selectedTab())) ? null : selectedStorage(server, -1);
+            if (storage != null) Crafter.craftMaxToStorage(server, grid, neighbors, player, pos, storage);
         } else if (input == ContainerInput.PICKUP) {
             ItemStack preview = Crafter.preview(server, grid);
             if (preview.isEmpty()) {
@@ -354,7 +432,7 @@ public class StationMenu extends AbstractContainerMenu {
                     || carried.getCount() + preview.getCount() > carried.getMaxStackSize())) {
                 return;
             }
-            ItemStack out = Crafter.craftOnce(server, grid, neighbors, player, pos);
+            ItemStack out = Crafter.craftOnce(server, grid, neighbors, player, pos, false);
             if (out.isEmpty()) {
                 return;
             }
@@ -369,17 +447,46 @@ public class StationMenu extends AbstractContainerMenu {
 
     @Override
     public boolean clickMenuButton(Player player, int id) {
-        if (!isServer() || !(player instanceof ServerPlayer sp)) {
+        if (!isServer() || !(player instanceof ServerPlayer sp) || !stillValid(player)) {
             return false;
         }
         ServerLevel server = (ServerLevel) level;
         List<ExternalInventory> neighbors = Neighbors.scan(server, pos);
+        if (id >= BTN_STORAGE_SLOT && id < BTN_STORAGE_SLOT + 6 * STORAGE_SIDE_STRIDE) {
+            return storageClick(server, id - BTN_STORAGE_SLOT);
+        }
+        if (id >= BTN_STORAGE_DRAG && id < BTN_STORAGE_DRAG + 6 * DRAG_SIDE_STRIDE) {
+            return storageDrag(server, id - BTN_STORAGE_DRAG);
+        }
+        if (id == BTN_CRAFT_STORAGE || id == BTN_CRAFT_STORAGE_ONCE) {
+            var storage = storageLocked(server, neighborSide(selectedTab())) ? null : selectedStorage(server, -1);
+            if (storage == null || !Settings.getBool("buttons.craft_all")) return false;
+            if (com.itmecasey.barelycrafting.script.ScriptEvents.fire(
+                    com.itmecasey.barelycrafting.script.ScriptEvents.BUTTON,
+                    () -> Crafter.snapshot(server, pos, grid), sp.getName().getString(),
+                    sp.getStringUUID(), "", 0, "craft_all")) return false;
+            if (id == BTN_CRAFT_STORAGE_ONCE) {
+                Crafter.craftOnceToStorage(server, grid, neighbors, sp, pos, storage);
+            } else {
+                Crafter.craftMaxToStorage(server, grid, neighbors, sp, pos, storage);
+            }
+            dirty = true;
+            return true;
+        }
+        if (id >= BTN_STORAGE_LOCK && id < BTN_STORAGE_LOCK + 6) {
+            int side = id - BTN_STORAGE_LOCK;
+            var station = station(server);
+            if (station == null || selectedStorage(server, side) == null) return false;
+            station.toggleStorageLock(side);
+            dirty = true;
+            return true;
+        }
         if (id >= BTN_TAB && id < BTN_TAB + 6) {
             selected = id - BTN_TAB;
             dirty = true;
             return true;
         }
-        if (id >= BTN_SCROLL && id < BTN_FILL) {
+        if (id >= BTN_SCROLL && id < BTN_SCROLL + 60_000) {
             int tab = (id - BTN_SCROLL) / 10000;
             if (tab < 6) {
                 scroll[tab] = Math.max(0, (id - BTN_SCROLL) % 10000);

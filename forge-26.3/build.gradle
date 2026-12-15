@@ -107,8 +107,13 @@ repositories {
         }
     }
 }
+// -PcoreV2ApiJar=<path> builds and runs against a local Core jar while that API is reviewed before publication.
 dependencies {
-    implementation "com.itmecasey:barelycore:${minecraft_version}-forge-${barelycore_version}"
+    if (project.hasProperty('coreV2ApiJar')) {
+        implementation files(project.property('coreV2ApiJar'))
+    } else {
+        implementation "com.itmecasey:barelycore:${minecraft_version}-forge-${barelycore_version}"
+    }
 }
 
 // Development tools (headless self test, screenshot tour) live in src/dev folders and only build with -PdevTools, so a normal

@@ -99,6 +99,8 @@ public final class SelfTest {
             level.setBlock(b, Blocks.AIR.defaultBlockState(), 2);
         }
         player.getInventory().clearContent();
+        // Menu actions only work within reach of the station.
+        player.setPos(p.getX() + 0.5, p.getY() + 1, p.getZ() + 0.5);
         Settings.reset();
     }
 
@@ -207,9 +209,10 @@ public final class SelfTest {
         planks2x2(be, 1);
         StationMenu menu = open(be);
         menu.clicked(StationMenu.RESULT, 0, ContainerInput.QUICK_MOVE, player);
-        int tables = count(player.getInventory(), Items.CRAFTING_TABLE);
+        int tables = count(chest, Items.CRAFTING_TABLE);
         int left = count(chest, Items.OAK_PLANKS) + count(be.grid, Items.OAK_PLANKS);
-        verdict("shift_click_crafts_the_grid_and_the_chest_down_to_nothing", tables == 17 && left == 0,
+        verdict("shift_click_crafts_the_grid_and_the_chest_down_to_nothing",
+                tables == 17 && left == 0 && count(player.getInventory(), Items.CRAFTING_TABLE) == 0,
                 "tables=" + tables + " planksLeft=" + left + " (68 planks make 17 tables)");
         verdict("nothing_is_created_or_lost_when_crafting_from_a_neighbor", tables * 4 + left == 68, "tables*4+left=" + (tables * 4 + left));
         verdict("grid_pattern_is_gone_after_the_last_craft", be.grid.isEmpty(), "gridEmpty=" + be.grid.isEmpty());
@@ -226,7 +229,7 @@ public final class SelfTest {
         StationMenu menu = open(be);
         verdict("clay_recipe_matches", menu.slots.get(StationMenu.RESULT).getItem().is(Items.CLAY), "result=" + menu.slots.get(StationMenu.RESULT).getItem());
         menu.clicked(StationMenu.RESULT, 0, ContainerInput.QUICK_MOVE, player);
-        int blocks = count(player.getInventory(), Items.CLAY);
+        int blocks = count(chest, Items.CLAY);
         int inGrid = count(be.grid, Items.CLAY_BALL);
         int inChest = count(chest, Items.CLAY_BALL);
         verdict("grid_is_used_before_the_neighbor", blocks == 3 && inChest == 0 && inGrid == 2,
@@ -266,20 +269,21 @@ public final class SelfTest {
         StationBlockEntity be = station(p);
         Container chest = chest(p.east());
         chest.setItem(0, new ItemStack(Items.OAK_PLANKS, 64));
-        planks2x2(be, 1);
-        for (int i = 0; i < net.minecraft.world.entity.player.Inventory.INVENTORY_SIZE; i++) {
-            player.getInventory().setItem(i, new ItemStack(Items.DIRT, 64));
+        for (int i = 1; i < chest.getContainerSize(); i++) {
+            chest.setItem(i, new ItemStack(Items.DIRT, 64));
         }
+        planks2x2(be, 1);
         StationMenu menu = open(be);
         menu.clicked(StationMenu.RESULT, 0, ContainerInput.QUICK_MOVE, player);
-        verdict("shift_click_stops_when_the_inventory_is_full_and_loses_nothing",
-                count(player.getInventory(), Items.CRAFTING_TABLE) == 0 && count(chest, Items.OAK_PLANKS) == 64 && count(be.grid, Items.OAK_PLANKS) == 4,
-                "tables=" + count(player.getInventory(), Items.CRAFTING_TABLE) + " chest=" + count(chest, Items.OAK_PLANKS) + " grid=" + count(be.grid, Items.OAK_PLANKS));
-        player.getInventory().setItem(0, ItemStack.EMPTY);
+        verdict("shift_click_stops_when_the_storage_is_full_and_loses_nothing",
+                count(chest, Items.CRAFTING_TABLE) == 0 && count(player.getInventory(), Items.CRAFTING_TABLE) == 0
+                && count(chest, Items.OAK_PLANKS) == 64 && count(be.grid, Items.OAK_PLANKS) == 4,
+                "tables=" + count(chest, Items.CRAFTING_TABLE) + " chest=" + count(chest, Items.OAK_PLANKS) + " grid=" + count(be.grid, Items.OAK_PLANKS));
+        chest.setItem(1, ItemStack.EMPTY);
         menu.clicked(StationMenu.RESULT, 0, ContainerInput.QUICK_MOVE, player);
-        verdict("shift_click_uses_the_one_free_slot_and_loses_nothing",
-                count(player.getInventory(), Items.CRAFTING_TABLE) == 17 && count(chest, Items.OAK_PLANKS) + count(be.grid, Items.OAK_PLANKS) == 0,
-                "tables=" + count(player.getInventory(), Items.CRAFTING_TABLE));
+        verdict("shift_click_uses_the_one_free_storage_slot_and_loses_nothing",
+                count(chest, Items.CRAFTING_TABLE) == 17 && count(chest, Items.OAK_PLANKS) + count(be.grid, Items.OAK_PLANKS) == 0,
+                "tables=" + count(chest, Items.CRAFTING_TABLE));
     }
 
     private static void buttons(BlockPos p) {
@@ -318,7 +322,7 @@ public final class SelfTest {
         verdict("clear_empties_the_grid_into_the_neighbor_first",
                 be.grid.isEmpty() && count(chest, Items.STICK) == 3 && count(chest, Items.OAK_PLANKS) == 209 && count(player.getInventory(), Items.OAK_PLANKS) == 0,
                 "gridEmpty=" + be.grid.isEmpty() + " chestPlanks=" + count(chest, Items.OAK_PLANKS) + " chestSticks=" + count(chest, Items.STICK));
-        // Craft All.
+        // The inventory button crafts as many as it can, refilling the grid from the chest.
         area(p);
         be = station(p);
         chest = chest(p.east());
@@ -326,8 +330,16 @@ public final class SelfTest {
         planks2x2(be, 1);
         menu = open(be);
         menu.clickMenuButton(player, StationMenu.BTN_CRAFT_ALL);
-        verdict("craft_all_crafts_everything_it_can", count(player.getInventory(), Items.CRAFTING_TABLE) == 3 && count(chest, Items.OAK_PLANKS) == 0 && be.grid.isEmpty(),
-                "tables=" + count(player.getInventory(), Items.CRAFTING_TABLE) + " (12 planks make 3)");
+        verdict("craft_all_into_inventory_crafts_everything_it_can", count(player.getInventory(), Items.CRAFTING_TABLE) == 3
+                && count(chest, Items.OAK_PLANKS) == 0 && be.grid.isEmpty(),
+                "tables=" + count(player.getInventory(), Items.CRAFTING_TABLE) + " chest=" + count(chest, Items.OAK_PLANKS));
+        chest.setItem(0, new ItemStack(Items.OAK_PLANKS, 8));
+        planks2x2(be, 1);
+        menu.broadcastChanges();
+        menu.clickMenuButton(player, StationMenu.BTN_CRAFT_STORAGE);
+        verdict("craft_into_storage_crafts_everything_it_can", count(chest, Items.CRAFTING_TABLE) == 3
+                && count(chest, Items.OAK_PLANKS) == 0 && be.grid.isEmpty(),
+                "tables=" + count(chest, Items.CRAFTING_TABLE) + " (12 planks make 3)");
     }
 
     private static void disabledButtons(BlockPos p) {
@@ -431,10 +443,11 @@ public final class SelfTest {
         be.grid.setItem(7, new ItemStack(Items.STICK, 1));
         StationMenu menu = open(be);
         menu.clicked(StationMenu.RESULT, 0, ContainerInput.QUICK_MOVE, player);
-        int picks = count(player.getInventory(), Items.STONE_PICKAXE);
+        int picks = count(player.getInventory(), Items.STONE_PICKAXE) + count(chest, Items.STONE_PICKAXE) + count(barrel, Items.STONE_PICKAXE);
         int cobble = count(player.getInventory(), Items.COBBLESTONE) + count(be.grid, Items.COBBLESTONE) + count(chest, Items.COBBLESTONE) + count(barrel, Items.COBBLESTONE);
-        int sticks = count(player.getInventory(), Items.STICK) + count(be.grid, Items.STICK) + count(chest, Items.STICK);
-        verdict("pickaxe_craft_conserves_cobblestone_and_sticks_and_stops_at_a_different_recipe", cobble + picks * 3 == 70 && sticks + picks * 2 == 34 && count(player.getInventory(), Items.COBBLESTONE_SLAB) == 0,
+        int sticks = count(player.getInventory(), Items.STICK) + count(be.grid, Items.STICK) + count(chest, Items.STICK) + count(barrel, Items.STICK);
+        verdict("pickaxe_craft_conserves_cobblestone_and_sticks_and_stops_at_a_different_recipe", picks > 0 && cobble + picks * 3 == 70 && sticks + picks * 2 == 34
+                && count(player.getInventory(), Items.COBBLESTONE_SLAB) + count(chest, Items.COBBLESTONE_SLAB) + count(barrel, Items.COBBLESTONE_SLAB) == 0,
                 "picks=" + picks + " cobble=" + cobble + " (expect " + (70 - picks * 3) + ") sticks=" + sticks + " (expect " + (34 - picks * 2) + ")");
     }
 

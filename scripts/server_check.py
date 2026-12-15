@@ -17,7 +17,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 PORTS = {
-    "neoforge-26.2": 8730, "forge-26.2": 8731, "neoforge-26.3": 8732, "forge-26.3": 8733,
+    "neoforge-26.2": 8730, "forge-26.2": 8731, "neoforge-26.3": 8732, "forge-26.3": 8733, "neoforge-26.1.2": 8620, "forge-26.1.2": 8621, "neoforge-26.4": 8622, "forge-26.4": 8623,
 }
 TIMEOUT = 420
 # The server script the ModJS check runs: it uses every kind of call of the BarelyCrafting global.
@@ -57,7 +57,12 @@ def check(layer):
         env["BARELYCRAFTING_MODJS"] = "1"
     elif marker.exists():
         marker.unlink()
-    proc = subprocess.Popen(["cmd", "/c", str(folder / "gradlew.bat"), "runServer", "--no-daemon", "-q", "-PdevTools"] + extra, cwd=folder, env=env,
+    # A local Core jar, while the API Barely Crafting needs is not published yet.
+    if os.environ.get("CORE_V2_API_JAR"):
+        extra = extra + ["-PcoreV2ApiJar=" + os.environ["CORE_V2_API_JAR"]]
+    # Every Gradle build on this PC goes through the slot wrapper (at most two at a time).
+    proc = subprocess.Popen(["C:\\Program Files\\Git\\usr\\bin\\bash.exe", "/c/Users/casey/.claude/tools/gradle-slot.sh", "./gradlew",
+                             "runServer", "--no-daemon", "-q", "-PdevTools"] + extra, cwd=folder, env=env,
                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace")
 
     def pump():
@@ -69,6 +74,8 @@ def check(layer):
     start = time.time()
     done = False
     while time.time() - start < TIMEOUT and proc.poll() is None:
+        if log and "slots busy" in log[-1]:
+            start = time.time()  # waiting for a Gradle slot is not the server's time
         if any(re.search(r"Done \(|For help, type", l) for l in log):
             done = True
             break
@@ -79,6 +86,13 @@ def check(layer):
         time.sleep(1)
     time.sleep(2)
     subprocess.run(["taskkill", "/T", "/F", "/PID", str(proc.pid)], capture_output=True)
+    # The server and Gradle's wrapper can outlive the wrapper script's tree: stop whatever still runs from this layer's folder.
+    left = subprocess.run(["powershell", "-NoProfile", "-Command",
+                           "Get-CimInstance Win32_Process -Filter \"Name='java.exe'\" | Where-Object { $_.CommandLine -and "
+                           "$_.CommandLine.Replace('/', '\\').Contains($env:BC_LAYER + '\\') } | ForEach-Object { $_.ProcessId }"],
+                          capture_output=True, text=True, env=dict(os.environ, BC_LAYER=str(folder))).stdout.split()
+    for pid in left:
+        subprocess.run(["taskkill", "/T", "/F", "/PID", pid], capture_output=True)
     t.join(timeout=5)
     out = "\n".join(log)
     (run / "server_check.log").write_text(out, encoding="utf-8")

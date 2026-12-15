@@ -1,12 +1,11 @@
-"""Runs the dev screenshot tour on a real game client for one layer, through the studio's isolated launcher.
+"""Runs the dev screenshot tour on a real game client for one layer and collects the screenshots.
 
-Usage: python scripts/client_tour.py <layer>     e.g. neoforge-26.2 or forge-26.3
+Usage: python scripts/client_tour.py <layer> [<layer> ...]     e.g. neoforge-1.21.1 forge-26.2
 
-Starts `gradlew runClient -PdevTools` on the hidden MCTest desktop (launch-isolated.ps1), so no window, focus change or cursor
-move reaches the real desktop. The run folder's options.txt gets the toast and tutorial switches first. The tour (ShotTour) builds
-a station beside a chest, takes the frames, hovers buttons through the game's own mouse handler and quits the client itself.
-Frames land in <layer>/run/screenshots and are copied to docs/frames/ with the layer in the name.
-Check `who-owns-minecraft.ps1` first: one client at a time.
+Starts `gradlew runClient` with BARELYCRAFTING_SHOTS set through the studio's isolated launcher (launch-isolated.ps1 in the
+user's .claude\\tools folder), which runs the game on a hidden Windows desktop so its window, focus and cursor cannot reach the
+person using the PC, and mutes it. Waits for the tour to finish (it quits the game itself), stops anything left over, and
+prints the screenshot names. Screenshots land in <layer>/run/screenshots. The game output is read from the launcher's log.
 """
 import os
 import re
@@ -17,79 +16,94 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-LAUNCH = r"C:\Users\casey\.claude\tools\launch-isolated.ps1"
-BASH = r"C:\Program Files\Git\usr\bin\bash.exe"
-TIMEOUT = 900
-OPTIONS = {
-    "tutorialStep": "none", "onboardAccessibility": "false", "skipMultiplayerWarning": "true", "joinedFirstServer": "true",
-    "pauseOnLostFocus": "false", "fullscreen": "false", "guiScale": "3", "lang": "en_us",
-}
+ISOLATED = r"C:\Users\casey\.claude\tools\launch-isolated.ps1"
+TIMEOUT = 300
+OPTIONS = (
+    "soundCategory_master:0.0\nmusic:0.0\npauseOnLostFocus:false\nonboardAccessibility:false\n"
+    "skipMultiplayerWarning:true\njoinedFirstServer:true\ntutorialStep:none\nfullscreen:false\nguiScale:3\nlang:en_us\n"
+)
 
 
-def write_options(run):
-    run.mkdir(exist_ok=True)
-    path = run / "options.txt"
-    lines = path.read_text(encoding="utf-8").splitlines() if path.exists() else []
-    out, seen = [], set()
-    for line in lines:
-        key = line.split(":", 1)[0]
-        if key in OPTIONS:
-            out.append(f"{key}:{OPTIONS[key]}")
-            seen.add(key)
-        else:
-            out.append(line)
-    out += [f"{k}:{v}" for k, v in OPTIONS.items() if k not in seen]
-    path.write_text("\n".join(out) + "\n", encoding="utf-8")
+DESKTOP = "BNPTest"
+STATE = Path(os.environ.get("LOCALAPPDATA", "")) / "launch-isolated"
+GAME_LOG = STATE / f"{DESKTOP}.log"
+PRIORITY = STATE / "priority.txt"
 
 
-def launcher_log():
-    path = Path.home() / "AppData" / "Local" / "launch-isolated" / "MCTest.log"
-    return path.read_text(encoding="utf-8", errors="replace") if path.exists() else ""
+def ensure_priority():
+    """Puts this project's one-run entry at the head of the launcher's queue file (other lines stay)."""
+    entry = f"{ROOT}|once"
+    lines = PRIORITY.read_text(encoding="utf-8").splitlines() if PRIORITY.exists() else []
+    if not lines or lines[0].strip().lower() != entry.lower():
+        PRIORITY.write_text("\n".join([entry] + lines) + "\n", encoding="utf-8")
+
+
+def run_isolated(folder, gradle_args, extra_env, done_marker, timeout=TIMEOUT, wait_minutes=60):
+    """Runs `gradlew <gradle_args>` in folder on the hidden desktop; returns (output lines, timed_out).
+
+    The launcher is started with the project root as its work folder (the queue entry in priority.txt names it), waits for a client
+    slot inside the launcher for up to wait_minutes, and the run itself is limited to `timeout` seconds from the moment it starts.
+    extra_env is set in the command itself (the launcher runs it with cmd.exe /c), the marker ends the wait, and the launcher's scoped
+    -Kill removes whatever is still running afterwards.
+    """
+    ensure_priority()
+    state_file = STATE / f"{DESKTOP}.json"
+    if state_file.exists():
+        state_file.unlink()
+    start = GAME_LOG.stat().st_size if GAME_LOG.exists() else 0
+    sets = "".join(f'set "{k}={v}"&& ' for k, v in extra_env.items())
+    # One Gradle build at a time on this PC: the slot wrapper (Git bash, not WSL bash) waits for its turn before the client builds.
+    gradle = '"C:\\Program Files\\Git\\usr\\bin\\bash.exe" /c/Users/casey/.claude/tools/gradle-slot.sh ./gradlew'
+    command = f'cd /d "{folder}" && {sets}{gradle} {gradle_args}'
+    launcher = subprocess.Popen(["powershell", "-NoProfile", "-File", ISOLATED, "-Run", "-Desktop", DESKTOP, "-WorkDir", str(ROOT),
+                                 "-RunDir", str(Path(folder) / "run"), "-Command", command, "-WaitMinutes", str(wait_minutes)],
+                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+    def lines():
+        if not GAME_LOG.exists():
+            return []
+        data = GAME_LOG.read_bytes()
+        offset = start if len(data) >= start else 0
+        return data[offset:].decode("utf-8", errors="replace").splitlines()
+
+    waited = time.time()
+    while not state_file.exists() and launcher.poll() is None and time.time() - waited < wait_minutes * 60 + 60:
+        time.sleep(5)
+    start = 0  # the launcher truncates the desktop's log when the run starts
+    began = time.time()
+    done = False
+    while time.time() - began < timeout:
+        time.sleep(2)
+        if any(done_marker in line for line in lines()):
+            done = True
+            break
+    if done:
+        time.sleep(15)  # the tour quits the game itself; give it a moment before anything is stopped
+    out = lines()
+    subprocess.run(["powershell", "-NoProfile", "-File", ISOLATED, "-Kill", "-Desktop", DESKTOP, "-WorkDir", str(ROOT)], capture_output=True)
+    if launcher.poll() is None:
+        launcher.kill()
+    return out, not done
 
 
 def tour(layer):
     folder = ROOT / layer
     run = folder / "run"
-    write_options(run)
+    run.mkdir(exist_ok=True)
+    (run / "options.txt").write_text(OPTIONS)
     shots = run / "screenshots"
     if shots.exists():
         shutil.rmtree(shots)
-    latest = run / "logs" / "latest.log"
-    if latest.exists():
-        latest.unlink()
-    theme = os.environ.get('BARELYCRAFTING_THEME', '')
-    # BARELYCRAFTING_BEI_JAR=<path to a full BEI jar> also loads BEI and runs its plus button for a stick recipe (the tour calls BEI's
-    # transfer host through reflection; it does not click BEI's popup).
-    bei = os.environ.get('BARELYCRAFTING_BEI_JAR', '')
-    bei_env = (r'set BARELYCRAFTING_BEI=1&& ') if bei else ''
-    bei_arg = (' -PbeiJar=' + bei) if bei else ''
-    # The client holds one of the global Gradle slots (at most 3 builds on this PC) for as long as it runs.
-    command = (r'set BARELYCRAFTING_SHOTS=1&& ' + bei_env + r'set BARELYCRAFTING_THEME=' + theme
-               + r'&& "' + BASH + r'" /c/Users/casey/.claude/tools/gradle-slot.sh ./gradlew runClient --no-daemon -q -PdevTools -PwindowSize=1904x1041' + bei_arg)
     start = time.time()
-    subprocess.run(["powershell", "-NoProfile", "-File", LAUNCH, "-Run", "-WorkDir", str(folder), "-Command", command], check=True)
-    done = False
-    try:
-        while time.time() - start < TIMEOUT:
-            time.sleep(3)
-            if "BUILD FAILED" in launcher_log().split("started on MCTest")[-1] and not latest.exists():
-                break
-            if latest.exists() and "BARELYCRAFTING-SHOTS DONE" in latest.read_text(encoding="utf-8", errors="replace"):
-                done = True
-                break
-    finally:
-        time.sleep(4)
-        subprocess.run(["powershell", "-NoProfile", "-File", LAUNCH, "-Kill", "-WorkDir", str(folder)], capture_output=True)
-    text = latest.read_text(encoding="utf-8", errors="replace") if latest.exists() else ""
-    frames = ROOT / "docs" / "frames"
-    frames.mkdir(parents=True, exist_ok=True)
+    log, timed_out = run_isolated(folder, "runClient --no-daemon -q -PdevTools", {"BARELYCRAFTING_SHOTS": os.environ.get("BARELYCRAFTING_SHOTS", "1")},
+                                  "BARELYCRAFTING-SHOTS DONE")
+    (run / "client_tour.log").write_text("\n".join(log), encoding="utf-8")
     names = sorted(p.name for p in shots.glob("*.png")) if shots.exists() else []
-    for n in names:
-        shutil.copy2(shots / n, frames / n.replace("barelycrafting_", f"barelycrafting_{layer}{'-' + theme if theme else ''}_", 1))
-    errors = [l for l in text.splitlines() if re.search(r"BARELYCRAFTING-SHOTS failed|ModLoadingException|Crash report saved|barelycrafting.*(Exception|Error)", l, re.I)]
-    status = "TOUR PASS" if done and not errors else "TOUR FAIL"
-    detail = "" if status == "TOUR PASS" else f": done={done} first_error={errors[:1]}"
-    return f"{status} {layer} ({len(names)} frames, {int(time.time() - start)}s){detail}"
+    done = any("BARELYCRAFTING-SHOTS DONE" in line for line in log)
+    errors = [l for l in log if re.search(r"barelycrafting.*(Exception|Error)|ModLoadingException|Crash report saved", l, re.I)]
+    status = "TOUR PASS" if done and not timed_out and not errors else "TOUR FAIL"
+    detail = "" if status == "TOUR PASS" else f": done={done} timed_out={timed_out} first_error={errors[:1]}"
+    return f"{status} {layer} ({len(names)} screenshots, {int(time.time() - start)}s){detail}"
 
 
 if __name__ == "__main__":

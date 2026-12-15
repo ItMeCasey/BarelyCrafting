@@ -29,13 +29,17 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 
 # Same modules and order as the matrix in build.yml and release.yml (all build with Java 25).
 ALL = [
+    "neoforge-26.1.2",
+    "forge-26.1.2",
     "neoforge-26.2",
     "forge-26.2",
     "neoforge-26.3",
     "forge-26.3",
+    "neoforge-26.4",
+    "forge-26.4",
 ]
 NAMES = list(ALL)
-MCS = ["26.2", "26.3"]
+MCS = ["26.1.2", "26.2", "26.3", "26.4"]
 TEST_MODULE = "neoforge-26.2"  # runs `gradlew test` in the test job
 ZERO = "0" * 40
 

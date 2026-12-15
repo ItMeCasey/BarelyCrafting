@@ -33,7 +33,7 @@ jobs:
       - uses: actions/checkout@v5
       - name: Both loaders of each Minecraft version agree on mod_version
         run: |
-          for mc in 26.2 26.3; do
+          for mc in 26.1.2 26.2 26.3 26.4; do
             versions=$(grep -h '^mod_version=' *-$mc/gradle.properties | sort -u)
             echo "$mc: $versions"
             test "$(echo "$versions" | wc -l)" -eq 1

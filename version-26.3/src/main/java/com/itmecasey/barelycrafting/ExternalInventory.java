@@ -12,6 +12,11 @@ public interface ExternalInventory {
     /** Puts a stack in anywhere it fits and returns what did not fit. */
     ItemStack insert(ItemStack stack, boolean simulate);
 
+    /** Inserts into one slot; returns the remainder. */
+    default ItemStack insertSlot(int slot, ItemStack stack, boolean simulate) {
+        return stack;
+    }
+
     /** Takes up to {@code amount} items out of one slot. */
     ItemStack extract(int slot, int amount, boolean simulate);
 }
