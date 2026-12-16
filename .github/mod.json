@@ -1,0 +1,10 @@
+{
+  "id": "barelycrafting",
+  "name": "Barely Crafting",
+  "curseforge": {
+    "project_id": 1803251,
+    "requires": [
+      "barely-core"
+    ]
+  }
+}
