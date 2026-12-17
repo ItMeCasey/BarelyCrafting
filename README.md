@@ -1,5 +1,7 @@
 # Barely Crafting
 
+[![Discord](https://img.shields.io/badge/Discord-Join-5865F2?logo=discord&logoColor=white)](https://discord.gg/xpmh9prtqd) [![Wiki](https://img.shields.io/badge/Wiki-Read-2ea44f)](https://itmecasey.com/wiki/barelycrafting/)
+
 A crafting station for Minecraft 26.1.2, 26.2, 26.3 and 26.4 on Forge and NeoForge. The 3x3 grid **stays in the block**, it **crafts from the chests and storages next to it**, and a column of small buttons next to the grid clears, rotates, mirrors, balances and refills it.
 
 Part of the Barely series by ItMeCasey Studios. MIT license. Wiki: https://itmecasey.com/wiki/barelycrafting/ (not deployed yet).
