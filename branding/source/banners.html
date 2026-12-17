@@ -224,7 +224,7 @@ SPR.cobble = {pal:{g:"#7a7a7a",h:"#9a9a9a",d:"#555555"}, rows:["ghggdggh","hggdg
 SPR.stick = {pal:{s:"#8a5a32",d:"#5e3c1e"}, rows:[".......s","......sd",".....sd.","....sd..","...sd...","..sd....",".sd.....","sd......"]};
 SPR.table = {pal:{t:"#b8945f",d:"#6b4e2c",k:"#2a1a0e"}, rows:["kkkkkkkk","kttttttk","kdddddk.","ktkktkkk","ktkktkkk","kdddddk.","kttttttk","kkkkkkkk"]};
 SPR.pickaxe = {pal:{h:"#8a5a32",i:"#8c8c98",I:"#5c5c68"}, rows:["..iiiii.",".iIIIIIi","iI..h.Ii","i...h..i","....h...","...h....","..h.....",".h......"]};
-const ICO = "../../common/src/main/resources/assets/barelycrafting/textures/gui/icon/";
+const ICO = "icons/"; // flat icons from before the screen moved to Barely Core's glyphs, kept for the banners
 function sl(spr, n, mark) {
   const s = el("div", {class: "sl"}, spr ? sprite(spr, 4) : el("span"));
   if (n) s.append(el("b", {}, n));
