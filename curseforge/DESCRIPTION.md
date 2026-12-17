@@ -1,5 +1,7 @@
 ![Barely Crafting](https://raw.githubusercontent.com/ItMeCasey/BarelyCrafting/main/branding/banners/banner.png)
 
+[![Discord](https://img.shields.io/badge/Discord-Join-5865F2?logo=discord&logoColor=white)](https://discord.gg/xpmh9prtqd) [![Wiki](https://img.shields.io/badge/Wiki-Read-2ea44f)](https://itmecasey.com/wiki/barelycrafting/)
+
 **A crafting table that remembers. Its 3x3 grid stays in the block and it crafts from the chests next to it.**
 
 Barely Crafting adds the Crafting Station for Forge and NeoForge on Minecraft 26.1.2, 26.2, 26.3 and 26.4. Put a chest beside it, put one of each ingredient in the grid, and shift-click the result: the grid refills itself from the chest until the chest is empty. Wiki: https://itmecasey.com/wiki/barelycrafting/
