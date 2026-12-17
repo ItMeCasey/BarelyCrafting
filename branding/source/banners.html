@@ -264,9 +264,6 @@ const ASSETS = {
       half(pixelText("Barely Crafting", 7)),
       el("div", {class: "tag", style: "font-size:16px"}, "A crafting table that remembers. ", el("b", {}, "Crafts from your chests.")),
       el("div", {class: "meta", style: "gap:6px"},
-        el("span", {class: "pill on", style: "font-size:11px;padding:3px 9px"}, "Forge"),
-        el("span", {class: "pill on", style: "font-size:11px;padding:3px 9px"}, "NeoForge"),
-        el("span", {class: "pill", style: "font-size:11px;padding:3px 9px"}, "26.2 and 26.3"),
         el("span", {class: "pill", style: "font-size:11px;padding:3px 9px"}, "MIT"))));
     const p = PANELS.station(); p.style.cssText += ";zoom:.4;transform:rotate(-2deg)"; r.append(p);
   }],
@@ -287,8 +284,7 @@ const ASSETS = {
     row.append(el("div", {}, PANELS.chest(), el("div", {class: "cap"}, el("b", {}, "Crafts from neighbors"), "Chests, barrels and modded storage on any side")));
     row.append(el("div", {}, PANELS.buttons(), el("div", {class: "cap"}, el("b", {}, "Six grid buttons"), "Tooltips on top, each one can be turned off")));
     row.append(el("div", {style: "align-self:center"}, el("div", {class: "meta", style: "flex-direction:column;align-items:flex-start"},
-      el("span", {class: "pill on"}, "Forge and NeoForge"), el("span", {class: "pill"}, "Minecraft 26.2 and 26.3"),
-      el("span", {class: "pill"}, "Shift-click crafts the lot"), el("span", {class: "pill"}, "BEI plus button"), el("span", {class: "pill"}, "MIT license"))));
+      el("span", {class: "pill on"}, "Shift-click crafts the lot"), el("span", {class: "pill"}, "BEI plus button"), el("span", {class: "pill"}, "MIT license"))));
     r.append(row);
   }],
 };
