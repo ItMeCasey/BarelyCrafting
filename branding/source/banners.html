@@ -262,10 +262,8 @@ const ASSETS = {
     r.append(iconImg(104));
     r.append(el("div", {style: "display:flex;flex-direction:column;align-items:flex-start;gap:11px;flex:1"},
       half(pixelText("Barely Crafting", 7)),
-      el("div", {class: "tag", style: "font-size:16px"}, "A crafting table that remembers. ", el("b", {}, "Crafts from your chests.")),
-      el("div", {class: "meta", style: "gap:6px"},
-        el("span", {class: "pill", style: "font-size:11px;padding:3px 9px"}, "MIT"))));
-    const p = PANELS.station(); p.style.cssText += ";zoom:.4;transform:rotate(-2deg)"; r.append(p);
+      el("div", {class: "tag", style: "font-size:21px"}, "A crafting table that remembers. ", el("b", {}, "Crafts from your chests."))));
+    const p = PANELS.station(); p.style.cssText += ";zoom:.5;transform:rotate(-2deg)"; r.append(p);
   }],
   social: [1280, 640, (r) => {
     r.style.cssText += "display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;text-align:center";
