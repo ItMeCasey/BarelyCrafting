@@ -1,0 +1,38 @@
+folder: BarelyCrafting
+name: Barely Crafting
+discord: https://discord.gg/xpmh9prtqd
+wiki: https://itmecasey.com/wiki/barelycrafting/
+summary: A crafting table that remembers, and crafts from the chests next to it.
+intro: Put a chest beside the Crafting Station, lay out one of each ingredient, and shift-click the result. The grid refills itself
+  from the chest until the chest is empty.
+sections:
+- header: features
+  title: Features
+  text: '- The grid keeps its items when you close the screen.
+
+    - Crafts from chests, barrels and modded storage on all six sides, nearest first.
+
+    - Six grid buttons: Clear, Rotate, Mirror, Balance, Refill and Craft All. Each can be turned off.
+
+    - A Connected panel shows the real slots of each neighboring storage.'
+- header: config
+  title: Compatibility
+  text: '- Requires Barely Core
+
+    - BEI, JEI and REI: the plus button on a recipe fills the grid
+
+    - Show Me What This Is and Jade
+
+    - ModJS and KubeJS scripting'
+faq:
+- - Does it pull items like a hopper?
+  - No. It only takes an item for a craft or a button you press.
+- - Does it need to be on the server?
+  - Yes, on the server and on every client.
+- - Can I use it in my modpack?
+  - Yes.
+series: Barely
+related:
+- BarelyStorage
+- BarelySorts
+- BarelyPipes
