@@ -99,13 +99,13 @@ tasks.withType(Test).configureEach {
 // BEI (Barely Enough Items) is an optional recipe viewer of ours. Only its API is compiled against, from the jar in libs;
 // the plugin class is never loaded unless BEI is installed.
 dependencies {
-    compileOnly files('libs/bei-neoforge-26.1.2-2026.11.7-api.jar')
+    compileOnly 'com.itmecasey:bei-api:26.1.2-neoforge-2026.11.7'
 }
 
 // SMWTI (Show Me What This Is) is our optional look-at overlay. Only its API is compiled against; the plugin class is never
 // loaded unless SMWTI is installed.
 dependencies {
-    compileOnly files('libs/smwti-api-26.1.2.jar')
+    compileOnly 'com.itmecasey:smwti-api:26.1.2-neoforge-2026.11.2'
 }
 
 // Jade, JEI and REI are optional recipe viewers and look-at overlays; only their APIs are compiled against (cursemaven resolves the
