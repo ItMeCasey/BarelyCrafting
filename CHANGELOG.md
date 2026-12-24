@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026.12.3 (neoforge-26.1.2, neoforge-26.2)
+
+- Fixed: a warning screen about the logo appeared at startup.
+
 ## 2026.12.2
 
 - Minecraft 26.1.2 and 26.4, on Forge and NeoForge.
