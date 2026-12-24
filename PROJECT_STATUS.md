@@ -1,6 +1,6 @@
 # Project Status
 <!-- status-format: 1 -->
-Updated: 2026-12-14
+Updated: 2026-12-24
 Summary: Barely Crafting 2026.12.2 is released as beta (GitHub and CurseForge) on eight builds, 26.1.2 to 26.4 on Forge and NeoForge, using the Barely Core 2026.12.2 API.
 Spend: none
 
@@ -64,3 +64,10 @@ Spend: none
 - [x] New 26.1.2 and 26.4 builds, Forge and NeoForge (w:3)
 - [x] Server self test (50 checks) and client tour (9 checks) on all eight builds (w:2)
 - [x] Barely Core 2026.12.2 published; Barely Crafting 2026.12.2 released as beta (w:2)
+
+## 2026.12.3 checks (2 builds)
+- [x] Logo warning screen at startup fixed (w:2)
+- [x] Code review by an independent reviewer, findings fixed (w:1)
+- [x] Jar check and server start with the log read, on 2 builds (w:1)
+- [ ] Client start and joining a server with the log read, on 2 builds (w:2)
+- [ ] Released as 2026.12.3 (w:1)
